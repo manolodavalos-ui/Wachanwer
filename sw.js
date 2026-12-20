@@ -1,6 +1,6 @@
 // Guarda la app completa para usarla sin internet.
 // Al publicar cambios, sube el número de VERSION: los equipos mostrarán "Hay una versión nueva".
-const VERSION = 'wachanwer-1';
+const VERSION = 'wachanwer-2';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/core.js', 'js/session.js', 'js/speech.js',
