@@ -1,0 +1,6 @@
+{
+  "name": "wachanwer",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node servidor.mjs", "test": "node tests/contenido.mjs" }
+}
