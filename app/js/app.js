@@ -85,7 +85,8 @@ const PAGES = {
     view.innerHTML = `<section class="intro"><img src="icons/icon.svg" alt="" width="88" height="88"><h1>Aprende inglés desde cero</h1><p>Escucha, habla, lee y escribe un poco cada día. Todo se explica en español.</p>
     <label class="lab" for="nm">¿Cómo te llamas? <small>(opcional)</small></label><input id="nm" class="field" maxlength="24" autocomplete="given-name">
     <fieldset class="seg"><legend>¿Cuánto tiempo al día?</legend>${[[80, '10 min'], [150, '15 min'], [250, '25 min']].map(([v, t]) => `<label><input type="radio" name="g" value="${v}" ${v === 150 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>
-    <button class="btn btn-sun" data-o="zero">Empezar desde cero</button><button class="btn btn-soft" data-o="test">Ya sé algo: hacer examen de ubicación</button></section>`;
+    <button class="btn btn-sun" data-o="zero">Empezar desde cero</button><button class="btn btn-soft" data-o="test">Ya sé algo: hacer examen de ubicación</button><div id="install"></div></section>`;
+    renderInstall();
     view.querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => {
       C.S.settings.name = $('#nm').value.trim(); C.S.settings.goal = Number($('[name=g]:checked').value); C.S.onboarded = true; C.save();
       navigator.storage?.persist?.().catch(() => {});
@@ -266,6 +267,13 @@ function renderInstall() {
   const box = document.getElementById('install'); if (!box) return; box.innerHTML = '';
   if (V.standalone()) return;
   if (installEvt) { box.innerHTML = '<div class="inst"><div><b>Instala Wachanwer</b><small>Ábrela como cualquier app, también sin internet.</small></div><button class="btn">Instalar</button></div>'; box.querySelector('button').onclick = async () => { const e = installEvt; installEvt = null; await e.prompt(); renderInstall(); }; }
+  else if (/Android/i.test(navigator.userAgent)) {
+    // Chrome no siempre ofrece la instalación directa: se muestra el botón y, si hace falta, los pasos.
+    const inner = /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent);
+    const url = location.origin + location.pathname;
+    box.innerHTML = `<div class="inst"><div><b>Instala Wachanwer en tu Android</b><small>${inner ? 'Este navegador no permite instalar. Ábrela en Chrome.' : 'Ábrela como cualquier app, también sin internet.'}</small></div>${inner ? `<a class="btn" href="intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end">Abrir en Chrome</a>` : '<button class="btn">Instalar</button>'}<ol hidden><li>Toca el menú <b>⋮</b> de Chrome, arriba a la derecha.</li><li>Elige <b>Agregar a pantalla principal</b> o <b>Instalar app</b>.</li><li>Confirma con <b>Instalar</b>.</li><li>Si ya la instalaste, ábrela desde el ícono azul con una W.</li></ol></div>`;
+    const b = box.querySelector('button'); if (b) b.onclick = () => { box.querySelector('ol').hidden = false; b.hidden = true; };
+  }
   else if (V.isIOS) box.innerHTML = '<div class="inst"><div><b>Instala Wachanwer en tu iPhone</b><small>En Safari toca Compartir y luego “Agregar a inicio”.</small></div></div>';
 }
 
