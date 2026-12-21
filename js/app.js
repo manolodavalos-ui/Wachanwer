@@ -223,6 +223,7 @@ const PAGES = {
     ${vs.length ? '' : '<p class="tip">No encontré voces en inglés. En Windows: Configuración, Hora e idioma, Voz, Agregar voces. En Android instala “Servicios de voz de Google”. Luego vuelve a abrir la app.</p>'}
     <label class="lab">Velocidad de la voz: <output id="o">${s.rate}</output><input type="range" id="f-rate" min="0.6" max="1.2" step="0.05" value="${s.rate}"></label>
     <button class="btn btn-soft" id="test">Probar la voz</button>
+    <button class="btn btn-ghost" id="diag">Diagnóstico de voz</button><pre class="diag" id="diag-out" hidden></pre>
     <label class="sw"><input type="checkbox" id="f-auto" ${s.auto ? 'checked' : ''}> Leer en voz alta la respuesta correcta</label>
     <label class="sw"><input type="checkbox" id="f-mute" ${s.mute ? 'checked' : ''}> Quitar los ejercicios de hablar</label>
     <label class="lab">Apariencia<select class="field" id="f-theme">${[['auto', 'Como el equipo'], ['light', 'Clara'], ['dark', 'Oscura']].map(([v, t]) => `<option value="${v}" ${v === s.theme ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
@@ -234,6 +235,7 @@ const PAGES = {
     on('#f-voice', 'change', (t) => { s.voice = t.value; sayTest(); }); on('#f-rate', 'input', (t) => { s.rate = Number(t.value); $('#o').textContent = t.value; });
     on('#f-auto', 'change', (t) => { s.auto = t.checked; }); on('#f-mute', 'change', (t) => { s.mute = t.checked; }); on('#f-theme', 'change', (t) => { s.theme = t.value; theme(); });
     const sayTest = () => V.speak('Hello! Nice to meet you. Are you ready to learn?'); $('#test').onclick = sayTest;
+    $('#diag').onclick = () => voiceDiag($('#diag-out'));
     $('#exp').onclick = async () => {
       const name = `wachanwer-${C.today()}.json`, file = new File([C.exportData()], name, { type: 'application/json' });
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -292,6 +294,39 @@ view.addEventListener('click', (e) => { const b = e.target.closest('[data-a],[da
 // Si el celular no logra leer en voz alta, se explica qué revisar.
 const VOZ_AYUDA = 'No se escuchó la voz. Sube el volumen multimedia (no el del timbre). Si sigue sin sonar, en Android ve a Ajustes › Texto a voz, elige el motor de Google y descarga la voz en inglés.';
 window.addEventListener('voz-error', () => toast(VOZ_AYUDA, 'Entendido', () => document.querySelector('.toast')?.remove()));
+// Prueba la voz paso a paso y muestra lo que responde el celular, para encontrar la falla.
+async function voiceDiag(out) {
+  out.hidden = false; out.textContent = '';
+  const log = (t) => { out.textContent += t + '\n'; };
+  const ua = navigator.userAgent, sy = window.speechSynthesis;
+  log(`App: ${(await caches.keys().catch(() => [])).filter((k) => k.startsWith('wachanwer-') && !k.startsWith('wachanwer-kids-')).join(', ') || 'sin caché'}`);
+  log(`Navegador: ${/SamsungBrowser/.test(ua) ? 'Samsung Internet' : /; wv\)/.test(ua) ? 'WebView (navegador dentro de otra app)' : /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : 'otro'} · instalada: ${V.standalone() ? 'sí' : 'no'}`);
+  if (!sy) { log('Este navegador no tiene lectura en voz alta.'); return; }
+  let all = sy.getVoices();
+  if (!all.length) { await new Promise((r) => setTimeout(r, 1500)); all = sy.getVoices(); }
+  const en = all.filter((v) => /^en/i.test(v.lang));
+  log(`Voces: ${all.length} en total, ${en.length} en inglés`);
+  en.slice(0, 6).forEach((v) => log(`  · ${v.name} (${v.lang})${v.default ? ' predeterminada' : ''}`));
+  const test = (name, text, set) => new Promise((done) => {
+    V.stopAll(); sy.cancel();
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(text); set(u); window.__diagU = u;
+      const t0 = Date.now(); let st = false;
+      const fin = (r) => { clearTimeout(k); log(`${name}: ${r}`); setTimeout(done, 400); };
+      u.onstart = () => { st = true; };
+      u.onend = () => fin(st ? `sonó (${((Date.now() - t0) / 1000).toFixed(1)} s)` : 'terminó sin empezar');
+      u.onerror = (e) => fin(`error “${e.error}”`);
+      const k = setTimeout(() => fin(st ? 'empezó pero no terminó' : `sin respuesta · hablando=${sy.speaking} pendiente=${sy.pending} pausa=${sy.paused}`), 6000);
+      try { sy.resume(); sy.speak(u); } catch (e) { fin('falló: ' + e.message); }
+    }, 150);
+  });
+  log('Probando… escucha con atención.');
+  await test('1. Voz del sistema, sin idioma', 'Uno, dos, tres.', () => {});
+  await test('2. Inglés (en-US)', 'One, two, three.', (u) => { u.lang = 'en-US'; });
+  if (en[0]) await test(`3. Voz ${en[0].name}`, 'Hello, I am Ana.', (u) => { u.voice = en[0]; u.lang = en[0].lang; });
+  log('Listo. Toma una captura de esta pantalla.');
+}
+
 function toast(t, action, fn) {
   document.querySelector('.toast')?.remove();
   const n = el(`<div class="toast" role="status"><span>${esc(t)}</span>${action ? `<button>${esc(action)}</button>` : ''}</div>`);
