@@ -2,49 +2,74 @@
 import * as C from './core.js';
 import { SCENARIOS, PRON, PLACEMENT } from '../data/extra.js';
 import * as V from './speech.js';
-import { startSession, endSession, active, audioBtn, ICON, el, learnWord, reviewCard, grammarScreen, grammarHtml, dialogueScreen, storyScreen, writeScreen, labScreen } from './session.js';
+import { startSession, endSession, active, audioBtn, ICON, el, learnWord, reviewCard, grammarScreen, grammarHtml, dialogueScreen, storyScreen, writeScreen, labScreen, lessonIntro } from './session.js';
 
-const { UNITS, STEPS, SKILLS, unit, esc, shuffle, sample } = C;
+const { UNITS, LEVELS, SKILLS, unit, esc, shuffle, sample } = C;
 const view = document.getElementById('view');
 const $ = (s, r = view) => r.querySelector(s);
 const withTag = (section, group, items) => items.map((i) => (i.mark ? i : { ...i, section, group }));
 
-/* ---------- lecciones ---------- */
-function stepItems(u, s) {
-  const idx = (n) => sample(u.sentences.map((_, i) => i), n);
-  const mark = { mark: (st) => { const g = st.groups.step; C.markStep(u.id, s, g?.n ? Math.round(g.ok / g.n * 100) : 100); } };
-  const S = {
-    vocab: () => [
-      ...u.words.flatMap((w, i) => [learnWord(w, i + 1, u.words.length), ...(i % 5 === 4 || i === u.words.length - 1 ? [{ t: 'match', skill: 'vocab', head: 'Une cada palabra con su significado', words: u.words.slice(Math.floor(i / 5) * 5, i + 1) }] : [])]),
-      ...shuffle(u.words).slice(0, 9).map((w, i) => C.wordEx(w, ['es', 'hear', 'type'][i % 3]))],
-    grammar: () => [grammarScreen(u.grammar), ...u.gex.map((_, i) => C.gramEx(u, i)), ...idx(3).map((i) => C.sentEx(u, i, 'order'))],
-    listen: () => [dialogueScreen(u.dialogue), ...u.dialogue.q.map((q) => C.qEx(q, 'listen')), ...idx(4).map((i) => C.sentEx(u, i, 'dict'))],
-    speak: () => idx(8).map((i) => C.sentEx(u, i, 'speak')),
-    read: () => [storyScreen(u.story), ...u.story.q.map((q) => C.qEx(q, 'read')), writeScreen(u)],
-    test: () => C.mixed([u], 15),
-  };
-  const items = withTag(STEPS.find((x) => x[0] === s)[1], 'step', S[s]());
-  if (s === 'test') {
-    return [...items, { mark: (st) => {
+/* ---------- lecciones y cierres de unidad ---------- */
+// Antes de cada lección nueva se repasa lo anterior (sobre todo la lección de justo antes).
+function warmUp(l) {
+  const prev = C.LESSONS[l.n - 1];
+  if (!prev) return [];
+  const older = C.learned().filter((x) => x !== prev && x.n < l.n);
+  const items = [...C.mixed([prev], 3), ...C.mixed(older.length ? older : [prev], 2)];
+  return withTag('Repaso de lo anterior', 'warm', items);
+}
+function lessonItems(l) {
+  const idx = (n) => sample(l.sentences.map((_, i) => i), n);
+  const words = [
+    ...l.words.flatMap((w, i) => [learnWord(w, i + 1, l.words.length), ...(i % 5 === 4 || i === l.words.length - 1 ? [{ t: 'match', skill: 'vocab', head: 'Une cada palabra con su significado', words: l.words.slice(Math.floor(i / 5) * 5, i + 1) }] : [])]),
+    ...shuffle(l.words).map((w, i) => C.wordEx(w, ['es', 'hear', 'en', 'type'][i % 4]))];
+  const grammar = [grammarScreen(l.grammar), ...l.gex.map((_, i) => C.gramEx(l, i))];
+  const use = [...idx(2).map((i) => C.sentEx(l, i, 'order')), ...idx(2).map((i) => C.sentEx(l, i, 'dict')), ...idx(3).map((i) => C.sentEx(l, i, 'speak'))];
+  return [lessonIntro(l), ...warmUp(l), ...withTag('Palabras nuevas', 'step', words), ...withTag('Gramática', 'step', grammar), ...withTag('Úsalo', 'step', use),
+    { mark: (st) => { const g = st.groups.step; C.markDone(l.id, g?.n ? Math.round(g.ok / g.n * 100) : 100); st.extra = nextHint(l.id); } }];
+}
+function unitStepItems(u, kind) {
+  const ls = u.lessons, sents = ls.flatMap((l) => l.sentences.map((_, i) => [l, i]));
+  const key = `${u.id}.${kind}`;
+  if (kind === 'test') {
+    return [...withTag('Reto de la unidad', 'step', C.mixed(ls, 15)), { mark: (st) => {
       const g = st.groups.step, pct = Math.round(g.ok / g.n * 100);
-      if (pct >= 80) { C.markStep(u.id, 'test', pct); st.extra = `<p class="pass">Aprobaste el reto de “${esc(u.title)}”.</p>`; }
-      else st.extra = `<p class="pass no">Necesitas 80 % para aprobar el reto. Repasa y vuelve a intentarlo.</p>`;
+      if (pct >= 80) { C.markDone(key, pct); st.extra = `<p class="pass">Aprobaste el reto de “${esc(u.title)}”.</p>${nextHint(key)}`; }
+      else st.extra = '<p class="pass no">Necesitas 80 % para aprobar el reto. Repasa las lecciones de la unidad y vuelve a intentarlo.</p>';
     } }];
   }
-  return [...items, mark];
+  const items = kind === 'listen'
+    ? [dialogueScreen(u.dialogue), ...u.dialogue.q.map((q) => C.qEx(q, 'listen')), ...sample(sents, 4).map(([l, i]) => C.sentEx(l, i, 'dict'))]
+    : [storyScreen(u.story), ...u.story.q.map((q) => C.qEx(q, 'read')), writeScreen(u)];
+  return [...withTag(kind === 'listen' ? 'Escucha' : 'Lee y escribe', 'step', items), { mark: (st) => { const g = st.groups.step; C.markDone(key, g?.n ? Math.round(g.ok / g.n * 100) : 100); st.extra = nextHint(key); } }];
+}
+const itemsFor = (p) => (p.kind === 'lesson' ? lessonItems(p.l) : unitStepItems(p.u, p.kind));
+// Mensaje al terminar: qué sigue.
+function nextHint(key) {
+  const nx = C.nextItem();
+  if (!nx) return '<p class="pass">¡Terminaste todo el curso!</p>';
+  if (nx.key === key) return '';
+  return `<p class="muted">Lo siguiente: <b>${esc(nx.u.label)} · ${esc(nx.title)}</b>.</p>`;
 }
 let pending = null;
 function play(items, opts) { pending = { items, opts }; if (location.hash === '#/sesion') route(); else location.hash = '#/sesion'; }
-const playStep = (u, s) => play(stepItems(u, s), { title: u.title });
+function playItem(key) {
+  const p = C.pathItem(key); if (!p) return;
+  if (!C.isOpen(key)) { const nx = C.nextItem(); return toast(`Primero termina “${nx.title}” (${nx.u.label}). Así nunca te preguntamos algo que no viste.`); }
+  play(itemsFor(p), { title: p.kind === 'lesson' ? p.l.title : `${p.u.title}: ${p.title}` });
+}
+const learnedSents = () => C.learned().flatMap((l) => l.sentences.map((_, i) => [l, i]));
 function playDaily() {
-  const due = C.dueWords().slice(0, 12), nx = C.nextStep(), seen = C.seenUnits();
-  const pick = (kind, n) => sample(seen.flatMap((u) => u.sentences.map((_, i) => [u, i])), n).map(([u, i]) => C.sentEx(u, i, kind));
+  const due = C.dueWords().slice(0, 12), nx = C.nextItem(), known = C.learned();
+  const pick = (kind, n) => sample(learnedSents(), n).map(([l, i]) => C.sentEx(l, i, kind));
   const items = due.map(reviewCard);
-  if (nx) items.push(...stepItems(nx.u, nx.s));
-  if (nx?.s !== 'listen') items.push(...withTag('Escuchar', 'x', pick('dict', 2)));
-  if (nx?.s !== 'speak') items.push(...withTag('Hablar', 'x', pick('speak', 3)));
-  const errs = errorItems(3);
-  items.push(...withTag('Mini reto', 'x', [...errs, ...C.mixed(seen, 6 - errs.length)]));
+  if (nx) items.push(...itemsFor(nx));
+  if (known.length) {
+    if (nx?.kind !== 'listen') items.push(...withTag('Escuchar', 'x', pick('dict', 2)));
+    if (nx?.kind === 'lesson' || !nx) items.push(...withTag('Hablar', 'x', pick('speak', 2)));
+    const errs = errorItems(3);
+    items.push(...withTag('Mini reto', 'x', [...errs, ...C.mixed(known, 5 - errs.length)]));
+  }
   play(items, { title: 'Sesión de hoy' });
 }
 const errorItems = (n) => shuffle(Object.entries(C.S.errors)).sort((a, b) => b[1].n - a[1].n).slice(0, n).map(([ref, e]) => C.fromRef(ref, e.n + e.ok));
@@ -64,12 +89,12 @@ const row = (attrs, icon, title, sub, end = '<span class="chev" aria-hidden="tru
 const PAGES = {
   hoy() {
     if (!C.S.onboarded) return PAGES.bienvenida();
-    const x = C.xpToday(), goal = C.S.settings.goal, pct = Math.min(100, Math.round(x / goal * 100)), st = C.streak(), nx = C.nextStep(), due = C.dueWords().length, errs = Object.keys(C.S.errors).length;
+    const x = C.xpToday(), goal = C.S.settings.goal, pct = Math.min(100, Math.round(x / goal * 100)), st = C.streak(), nx = C.nextItem(), due = C.dueWords().length, errs = Object.keys(C.S.errors).length;
     const h = new Date().getHours(), [en, es] = h < 12 ? ['Good morning', 'Buenos días'] : h < 19 ? ['Good afternoon', 'Buenas tardes'] : ['Good evening', 'Buenas noches'];
-    const all = Object.values(C.WORDS), w = all[Math.floor(Date.now() / 86400000) % all.length];
-    const step = nx && STEPS.find((z) => z[0] === nx.s);
+    // La palabra de hoy sale de lo ya estudiado (o de la primera lección si aún no hay nada).
+    const all = C.learned().flatMap((l) => l.words), pool = all.length ? all : C.LESSONS[0].words, w = pool[Math.floor(Date.now() / 86400000) % pool.length];
     view.innerHTML = `<header class="page-head hello"><div><h1 lang="en">${en}${C.S.settings.name ? ', ' + esc(C.S.settings.name) : ''}!</h1><p>${es}</p></div><a class="icon-btn" href="#/ajustes" aria-label="Ajustes">⚙️</a></header>
-    <section class="today"><div class="today-l"><h2>${nx ? `Unidad ${nx.u.id}: ${esc(nx.u.title)}` : 'Terminaste el nivel A1'}</h2><p>${nx ? `Hoy: ${step[1].toLowerCase()}${due ? `, más ${Math.min(due, 12)} ${due === 1 ? 'tarjeta' : 'tarjetas'} de repaso` : ''}.` : 'Sigue practicando para no olvidar.'} Unos 15 minutos.</p><button class="btn btn-sun" id="go">Empezar sesión de hoy</button></div>
+    <section class="today"><div class="today-l"><h2>${nx ? `${esc(nx.u.label)}: ${esc(nx.u.title)}` : 'Terminaste el curso'}</h2><p>${nx ? `Hoy: ${esc(nx.kind === 'lesson' ? `lección “${nx.title}”` : nx.title.toLowerCase())}${due ? `, más ${Math.min(due, 12)} ${due === 1 ? 'tarjeta' : 'tarjetas'} de repaso` : ''}.` : 'Sigue practicando para no olvidar.'} Unos 15 minutos.</p><button class="btn btn-sun" id="go">Empezar sesión de hoy</button></div>
     <div class="ring" style="--p:${pct}" role="img" aria-label="${x} de ${goal} puntos de hoy"><div><b>${x}</b><span>de ${goal}</span></div></div></section>
     <div class="facts"><div><b>🔥 ${st}</b><span>${st === 1 ? 'día seguido' : 'días seguidos'}</span></div><div><b>🗂️ ${due}</b><span>por repasar</span></div><div><b>📓 ${errs}</b><span>errores por corregir</span></div></div>
     <div id="install"></div>
@@ -78,7 +103,7 @@ const PAGES = {
     <h2 class="sec">Si solo tienes 5 minutos</h2><div class="rows">
     ${row('data-a="review"', '🗂️', 'Repasar palabras', due ? `${due} listas para hoy` : 'Nada pendiente por ahora')}
     ${row('data-a="errors"', '📓', 'Cuaderno de errores', errs ? `${errs} por dominar` : 'Vacío: aquí aparecerá lo que falles')}
-    ${row('data-a="scen"', '🎭', 'Una situación real', 'Restaurante, aeropuerto, entrevista…')}</div>`;
+    ${row('data-a="scen"', '🎭', 'Una situación real', 'Se abren conforme avanzas: restaurante, entrevista…')}</div>`;
     $('#go').onclick = playDaily; renderInstall();
   },
   bienvenida() {
@@ -94,56 +119,65 @@ const PAGES = {
     }; });
   },
   curso() {
-    const nx = C.nextStep();
-    view.innerHTML = head('Curso A1', 'Doce unidades, de tu primer “hello” a contar un viaje. Puedes abrir la que quieras.') + `<div class="units">${UNITS.map((u) => { const p = C.unitPct(u.id); return `<a class="unit ${nx?.u.id === u.id ? 'is-next' : ''} ${p === 100 ? 'is-done' : ''}" href="#/unidad/${u.id}"><span class="unit-e" aria-hidden="true">${u.emoji}</span><span class="unit-t"><b>${u.id}. ${esc(u.title)}</b><small lang="en">${esc(u.en)}</small><span class="bar" role="img" aria-label="${p}% completado"><i style="width:${p}%"></i></span></span>${nx?.u.id === u.id ? '<em>Sigue aquí</em>' : p === 100 ? '<em>✓</em>' : ''}</a>`; }).join('')}</div><a class="link-row" href="#/examen">Hacer el examen de ubicación</a>`;
+    const nx = C.nextItem();
+    const card = (u) => { const p = C.unitPct(u), open = C.isOpen(C.unitItems(u)[0].key), here = nx?.u === u;
+      return `<a class="unit ${here ? 'is-next' : ''} ${p === 100 ? 'is-done' : ''} ${open ? '' : 'is-locked'}" href="#/unidad/${u.id}"><span class="unit-e" aria-hidden="true">${open ? u.emoji : '🔒'}</span><span class="unit-t"><b>${esc(u.label)}. ${esc(u.title)}</b><small lang="en">${esc(u.en)}</small><span class="bar" role="img" aria-label="${p}% completado"><i style="width:${p}%"></i></span></span>${here ? '<em>Sigue aquí</em>' : p === 100 ? '<em>✓</em>' : ''}</a>`; };
+    view.innerHTML = head('Curso', 'Paso a paso: cada lección enseña pocas palabras y una sola estructura. Lo siguiente se abre al terminar lo anterior.')
+      + LEVELS.map((lv) => `<h2 class="sec">${esc(lv.title)}</h2><p class="muted">${esc(lv.sub)}</p><div class="units">${lv.units.map(card).join('')}</div>`).join('')
+      + '<a class="link-row" href="#/examen">¿Ya sabes algo? Haz el examen de ubicación</a>';
   },
   unidad(id) {
     const u = unit(id); if (!u) return go('curso');
-    const nx = STEPS.find(([s]) => !C.stepDone(u.id, s));
-    view.innerHTML = head(`${u.emoji} ${esc(u.title)}`, '', '#/curso') + `<ul class="goals">${u.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul><div class="rows">${STEPS.map(([s, t, i, d]) => { const p = C.S.steps[`${u.id}.${s}`]; return row(`data-s="${s}" ${nx?.[0] === s ? 'data-next' : ''}`, i, t, d, p ? `<span class="pill ok">✓ ${p}%</span>` : nx?.[0] === s ? '<span class="pill">Empezar</span>' : undefined); }).join('')}</div>
-    <h2 class="sec">Videos del tema</h2>${videoCards([u])}
-    <details class="ref"><summary>Guía rápida de gramática</summary><div class="reading">${grammarHtml(u.grammar)}</div></details>
-    <details class="ref"><summary>Lista de palabras (${u.words.length})</summary><div class="wl">${u.words.map((w) => `<div>${audioBtn(w.en)}<span><b lang="en">${esc(w.en)}</b><small>${esc(w.es)}</small></span></div>`).join('')}</div></details>`;
-    view.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => playStep(u, b.dataset.s); }); wireVideos();
+    const nx = C.nextItem();
+    const rowOf = (p) => { const d = C.S.done[p.key], open = C.isOpen(p.key), here = nx?.key === p.key;
+      return row(`data-k="${p.key}" ${here ? 'data-next' : ''} ${open ? '' : 'aria-disabled="true"'}`, open ? p.icon : '🔒', esc(p.kind === 'lesson' ? `${p.l.i + 1}. ${p.title}` : p.title), esc(p.sub || ''), C.isDone(p.key) ? `<span class="pill ok">✓${d > 1 ? ` ${d}%` : ''}</span>` : here ? '<span class="pill">Empezar</span>' : undefined); };
+    const items = C.unitItems(u);
+    view.innerHTML = head(`${u.emoji} ${esc(u.title)}`, esc(u.label), '#/curso') + `<h2 class="sec">Al terminar podrás…</h2><ul class="goals">${u.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+    <h2 class="sec">Lecciones</h2><div class="rows">${items.filter((p) => p.kind === 'lesson').map(rowOf).join('')}</div>
+    <h2 class="sec">Cierre de la unidad</h2><div class="rows">${items.filter((p) => p.kind !== 'lesson').map(rowOf).join('')}</div>
+    ${u.videos.length ? `<h2 class="sec">Videos del tema</h2>${videoCards([u])}` : ''}
+    ${u.lessons.filter((l) => C.isDone(l.id)).map((l) => `<details class="ref"><summary>Repasar: ${esc(l.title)}</summary><div class="reading">${grammarHtml(l.grammar)}</div><div class="wl">${l.words.map((w) => `<div>${audioBtn(w.en)}<span><b lang="en">${esc(w.en)}</b><small>${esc(w.es)}</small></span></div>`).join('')}</div></details>`).join('')}`;
+    view.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => playItem(b.dataset.k); }); wireVideos();
   },
   practicar() {
     const due = C.dueWords().length, errs = Object.keys(C.S.errors).length;
     view.innerHTML = head('Practicar', 'Elige lo que quieras reforzar.') + `<div class="rows">
     ${row('data-a="review"', '🗂️', 'Repaso de palabras', due ? `${due} por repasar hoy` : 'Al día')}
     ${row('data-a="errors"', '📓', 'Cuaderno de errores', errs ? `${errs} por dominar: acierta 3 veces y se van` : 'Vacío por ahora')}
-    ${row('data-a="dict"', '🎧', 'Dictado', '8 frases de tus unidades')}
+    ${row('data-a="dict"', '🎧', 'Dictado', '8 frases de lo que ya estudiaste')}
     ${row('data-a="talk"', '🎙️', 'Hablar', '8 frases en voz alta')}
     ${row('data-a="mix"', '🎲', 'Mezcla sorpresa', '12 ejercicios de todo')}
     ${row('data-h="pronunciacion"', '👄', 'Laboratorio de pronunciación', 'Los sonidos difíciles para hispanohablantes')}
     ${row('data-h="historias"', '📖', 'Historias', 'Toca una palabra y se traduce')}
-    ${row('data-h="escritura"', '✍️', 'Escritura', 'Doce temas con revisión al momento')}
-    ${row('data-h="videos"', '🎬', 'Videos', 'Dos por unidad, necesitan internet')}</div>`;
+    ${row('data-h="escritura"', '✍️', 'Escritura', 'Un tema por unidad, con revisión al momento')}
+    ${row('data-h="videos"', '🎬', 'Videos', 'De los temas que ya viste; necesitan internet')}</div>`;
   },
   pronunciacion() {
-    view.innerHTML = head('Pronunciación', 'Cada laboratorio tiene tres partes: cómo se hace el sonido, juego de oído y frases.', '#/practicar') + `<div class="rows">${Object.entries(PRON).map(([k, l]) => row(`data-l="${k}"`, '👄', `<span lang="en">${esc(l.title)}</span>`, `Sonido: ${esc(l.sound)}`, C.S.labs[k] ? '<span class="pill ok">✓</span>' : undefined)).join('')}</div>`;
-    view.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => playLab(b.dataset.l); });
+    view.innerHTML = head('Pronunciación', 'Cada laboratorio tiene tres partes: cómo se hace el sonido, juego de oído y frases. Se abren conforme avanzas.', '#/practicar') + `<div class="rows">${Object.entries(PRON).map(([k, l]) => { const open = C.lessonsDoneIn(unit(l.unit)); return row(`data-l="${k}" ${open ? '' : 'aria-disabled="true"'}`, open ? '👄' : '🔒', `<span lang="en">${esc(l.title)}</span>`, open ? `Sonido: ${esc(l.sound)}` : `Se abre al terminar las lecciones de ${esc(unit(l.unit).label)}`, C.S.labs[k] ? '<span class="pill ok">✓</span>' : undefined); }).join('')}</div>`;
+    view.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { const l = PRON[b.dataset.l]; if (C.lessonsDoneIn(unit(l.unit))) playLab(b.dataset.l); else toast(`Se abre al terminar las lecciones de ${unit(l.unit).label}.`); }; });
   },
   historias() {
-    view.innerHTML = head('Historias', 'Cortas, en orden de dificultad.', '#/practicar') + `<div class="rows">${UNITS.map((u) => row(`data-u="${u.id}"`, u.emoji, `<span lang="en">${esc(u.story.title)}</span>`, `Unidad ${u.id}: ${esc(u.title)}`)).join('')}</div>`;
-    view.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => { const u = unit(b.dataset.u); play([storyScreen(u.story), ...u.story.q.map((q) => C.qEx(q, 'read'))], { title: 'Historia' }); }; });
+    view.innerHTML = head('Historias', 'Cortas y en orden. Cada una usa solo lo que enseña su unidad y las anteriores.', '#/practicar') + `<div class="rows">${UNITS.map((u) => { const open = C.lessonsDoneIn(u); return row(`data-u="${u.id}" ${open ? '' : 'aria-disabled="true"'}`, open ? u.emoji : '🔒', `<span lang="en">${esc(u.story.title)}</span>`, `${esc(u.label)}: ${esc(u.title)}`); }).join('')}</div>`;
+    view.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => { const u = unit(b.dataset.u); if (!C.lessonsDoneIn(u)) return toast(`Primero termina las lecciones de ${u.label}.`); play([storyScreen(u.story), ...u.story.q.map((q) => C.qEx(q, 'read'))], { title: 'Historia' }); }; });
   },
   escritura() {
-    view.innerHTML = head('Escritura', 'Tu texto se guarda y puedes mejorarlo cuando quieras.', '#/practicar') + `<div class="rows">${UNITS.map((u) => row(`data-u="${u.id}"`, u.emoji, esc(u.title), esc(u.writing.prompt), C.S.writings[u.id] ? '<span class="pill ok">✓</span>' : undefined)).join('')}</div>`;
-    view.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => play([writeScreen(unit(b.dataset.u))], { title: 'Escritura' }); });
+    view.innerHTML = head('Escritura', 'Tu texto se guarda y puedes mejorarlo cuando quieras.', '#/practicar') + `<div class="rows">${UNITS.map((u) => { const open = C.lessonsDoneIn(u); return row(`data-u="${u.id}" ${open ? '' : 'aria-disabled="true"'}`, open ? u.emoji : '🔒', esc(u.title), open ? esc(u.writing.prompt) : `Se abre al terminar las lecciones de ${esc(u.label)}`, C.S.writings[u.id] ? '<span class="pill ok">✓</span>' : undefined); }).join('')}</div>`;
+    view.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => { const u = unit(b.dataset.u); if (!C.lessonsDoneIn(u)) return toast(`Primero termina las lecciones de ${u.label}.`); play([writeScreen(u)], { title: 'Escritura' }); }; });
   },
   videos() {
-    view.innerHTML = head('Videos', 'Son de otros canales de YouTube. Míralos primero sin subtítulos y después con subtítulos en inglés.', '#/practicar') + UNITS.map((u) => `<h2 class="sec">${u.emoji} ${esc(u.title)}</h2>${videoCards([u])}`).join('');
+    const us = UNITS.filter((u) => u.videos.length && C.isOpen(C.unitItems(u)[0].key));
+    view.innerHTML = head('Videos', 'Son de otros canales de YouTube. Míralos primero sin subtítulos y después con subtítulos en inglés.', '#/practicar') + (us.length ? us.map((u) => `<h2 class="sec">${u.emoji} ${esc(u.title)}</h2>${videoCards([u])}`).join('') : '<p class="muted">Aparecerán aquí conforme avances en el curso.</p>');
     wireVideos();
   },
   situaciones() {
-    view.innerHTML = head('Situaciones', 'Conversaciones que cambian según lo que respondas. Contesta tocando o hablando.') + `<div class="scens">${SCENARIOS.map((s) => `<a class="scen" href="#/situacion/${s.id}"><span aria-hidden="true">${s.emoji}</span><b>${esc(s.title)}</b><small>${esc(s.goal)}</small><em>${C.S.scen[s.id] !== undefined ? `Mejor resultado: ${C.S.scen[s.id]}%` : `Recomendada desde la unidad ${s.unit}`}</em></a>`).join('')}</div>`;
+    view.innerHTML = head('Situaciones', 'Conversaciones que cambian según lo que respondas. Cada una se abre cuando ya viste todo lo que usa.') + `<div class="scens">${SCENARIOS.map((s) => { const open = C.lessonsDoneIn(unit(s.unit)); return `<a class="scen ${open ? '' : 'is-locked'}" href="#/situacion/${s.id}"><span aria-hidden="true">${open ? s.emoji : '🔒'}</span><b>${esc(s.title)}</b><small>${esc(s.goal)}</small><em>${!open ? `Se abre al terminar las lecciones de ${esc(unit(s.unit).label)}` : C.S.scen[s.id] !== undefined ? `Mejor resultado: ${C.S.scen[s.id]}%` : 'Lista para ti'}</em></a>`; }).join('')}</div>`;
   },
   situacion(id) {
     const s = SCENARIOS.find((z) => z.id === id); if (!s) return go('situaciones');
-    view.innerHTML = head(`${s.emoji} ${esc(s.title)}`, esc(s.goal), '#/situaciones') + '<label class="sw"><input type="checkbox" id="tr"> Mostrar traducción</label><div class="chat no-es" aria-live="polite"></div><div class="reply"></div>';
+    if (!C.lessonsDoneIn(unit(s.unit))) { toast(`Esta situación se abre al terminar las lecciones de ${unit(s.unit).label}.`); return go('situaciones'); }
+    view.innerHTML = head(`${s.emoji} ${esc(s.title)}`, esc(s.goal), '#/situaciones') + `${s.words?.length ? `<div class="newwords"><b>Palabras nuevas en esta situación</b><div class="wl">${s.words.map(([en, es]) => `<div>${audioBtn(en)}<span><b lang="en">${esc(en)}</b><small>${esc(es)}</small></span></div>`).join('')}</div></div>` : ''}<label class="sw"><input type="checkbox" id="tr" checked> Mostrar traducción</label><div class="chat" aria-live="polite"></div><div class="reply"></div>`;
     const chat = $('.chat'), reply = $('.reply'); let got = 0, max = 0;
     $('#tr').onchange = (e) => { chat.classList.toggle('no-es', !e.target.checked); reply.classList.toggle('no-es', !e.target.checked); };
-    reply.classList.add('no-es');
     const down = () => reply.scrollIntoView({ block: 'end', behavior: 'smooth' });
     const show = (key) => {
       const n = s.nodes[key];
@@ -179,16 +213,18 @@ const PAGES = {
     show('start');
   },
   examen() {
-    let q = 0, fails = 0, ok = 0, place = 0;
+    // Preguntas en orden del curso. Al fallar algo de una unidad, empiezas en esa unidad.
+    let q = 0, ok = 0, place = null; const fails = {};
     const start = () => {
       const run = () => {
         if (q >= PLACEMENT.length || place) return end();
-        const [u, text, opts] = PLACEMENT[q];
+        const [uid, text, opts] = PLACEMENT[q];
         view.innerHTML = `<div class="exam"><div class="bar"><i style="width:${q / PLACEMENT.length * 100}%"></i></div><p class="ask">Pregunta ${q + 1}</p><div class="q"><span>${esc(text).replace('___', '<u class="gap">&nbsp;</u>')}</span></div><div class="opts">${shuffle(opts).map((o) => `<button class="opt" lang="en">${esc(o)}</button>`).join('')}</div><button class="btn btn-ghost" data-n>No lo sé</button></div>`;
         const ans = (good) => {
-          if (good) ok++; else fails++;
-          if (q % 2) { if (fails) place = u; fails = 0; } // falló algo de esta unidad: empieza aquí
-          q++; run();
+          if (good) ok++; else fails[uid] = true;
+          q++;
+          if (PLACEMENT[q]?.[0] !== uid && fails[uid]) place = uid; // terminó la unidad con algún error
+          run();
         };
         view.querySelectorAll('.opt').forEach((b) => { b.onclick = () => ans(b.textContent === opts[0]); });
         $('[data-n]').onclick = () => ans(false);
@@ -196,19 +232,21 @@ const PAGES = {
       run();
     };
     const end = () => {
-      const all = !place; const u = unit(place || 12);
-      C.S.start = u.id; C.S.placed = true; C.S.onboarded = true; for (const z of UNITS) if (z.id < u.id) C.addWords(z); C.save();
-      view.innerHTML = `<section class="intro"><div class="done-mark" aria-hidden="true">${u.emoji}</div><h1>Empieza en la unidad ${u.id}</h1><p>${all ? 'Contestaste bien todo el examen A1. Repasa la última unidad y usa la práctica libre.' : `“${esc(u.title)}” es el primer tema con algo por reforzar. Tuviste ${ok} ${ok === 1 ? 'acierto' : 'aciertos'}.`}${u.id > 1 ? ' Agregué las palabras anteriores a tu repaso y todas las unidades siguen abiertas.' : ''}</p><a class="btn btn-sun" href="#/hoy">Ir a mi plan</a></section>`;
+      const all = !place, u = unit(place || UNITS[UNITS.length - 1].id);
+      C.S.start = C.unitItems(u)[0].i; C.S.placed = true; C.S.onboarded = true;
+      for (const l of C.LESSONS) if (C.isDone(l.id)) C.addWords(l);
+      C.save();
+      view.innerHTML = `<section class="intro"><div class="done-mark" aria-hidden="true">${u.emoji}</div><h1>Empieza en: ${esc(u.label)}</h1><p>${all ? 'Contestaste bien todo el examen. Empieza en la última unidad para repasar.' : `“${esc(u.title)}” es el primer tema con algo por reforzar. Tuviste ${ok} ${ok === 1 ? 'acierto' : 'aciertos'}.`}${u.n > 0 ? ' Lo anterior queda como estudiado y sus palabras pasan a tu repaso.' : ''}</p><a class="btn btn-sun" href="#/hoy">Ir a mi plan</a></section>`;
     };
-    view.innerHTML = `<section class="intro"><div class="done-mark" aria-hidden="true">🧭</div><h1>Examen de ubicación</h1><p>Hasta 24 preguntas, de fácil a difícil. Se detiene al encontrar tu nivel. Si no sabes una, no adivines.</p><button class="btn btn-sun" id="s">Comenzar</button><a class="btn btn-ghost" href="#/hoy">Ahora no</a></section>`;
+    view.innerHTML = `<section class="intro"><div class="done-mark" aria-hidden="true">🧭</div><h1>Examen de ubicación</h1><p>Hasta ${PLACEMENT.length} preguntas, de lo más básico a lo más difícil. Se detiene al encontrar tu punto de inicio. Si no sabes una, no adivines.</p><button class="btn btn-sun" id="s">Comenzar</button><a class="btn btn-ghost" href="#/hoy">Ahora no</a></section>`;
     $('#s').onclick = start;
   },
   avance() {
     const days = [], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 34);
     for (let i = 0; i < 35; i++) { const k = C.today(d); days.push([k, C.S.days[k] || 0]); d.setDate(d.getDate() + 1); }
-    const g = C.S.settings.goal, learned = Object.values(C.S.srs).filter((c) => c.i >= 7).length, done = UNITS.filter((u) => C.unitPct(u.id) === 100).length;
+    const g = C.S.settings.goal, learned = Object.values(C.S.srs).filter((c) => c.i >= 7).length, done = UNITS.filter(C.unitDone).length;
     const errs = Object.entries(C.S.errors).sort((a, b) => b[1].t - a[1].t).slice(0, 8);
-    view.innerHTML = head('Mi avance') + `<div class="facts"><div><b>${C.S.xp}</b><span>puntos totales</span></div><div><b>${done}/12</b><span>unidades</span></div><div><b>${learned}</b><span>palabras firmes</span></div></div>
+    view.innerHTML = head('Mi avance') + `<div class="facts"><div><b>${C.S.xp}</b><span>puntos totales</span></div><div><b>${done}/${UNITS.length}</b><span>unidades</span></div><div><b>${learned}</b><span>palabras firmes</span></div></div>
     <h2 class="sec">Últimas cinco semanas</h2><div class="cal" role="img" aria-label="${days.filter((z) => z[1]).length} días de práctica en las últimas cinco semanas">${days.map(([k, v]) => `<i class="l${!v ? 0 : v >= g ? 3 : v >= g / 2 ? 2 : 1}" title="${k}: ${v} puntos"></i>`).join('')}</div>
     <h2 class="sec">Aciertos por habilidad</h2><div class="skills">${Object.entries(SKILLS).map(([k, t]) => { const s = C.S.skills[k], p = s ? Math.round(s.ok / s.n * 100) : 0; return `<div><span>${t}</span><span class="bar"><i style="width:${p}%"></i></span><b>${s ? p + '%' : 'Sin datos'}</b></div>`; }).join('')}</div>
     <h2 class="sec">Medallas</h2><div class="badges">${C.BADGES.map(([e, t, w, f]) => { const y = f(); return `<div class="badge ${y ? 'y' : ''}"><span aria-hidden="true">${e}</span><b>${t}</b><small>${w}${y ? ' ✓' : ''}</small></div>`; }).join('')}</div>
@@ -281,14 +319,14 @@ function renderInstall() {
 
 /* ---------- navegación ---------- */
 const go = (p) => { location.hash = `#/${p}`; };
-function review() { const d = C.dueWords().slice(0, 25); if (d.length) return play(d.map(reviewCard), { title: 'Repaso' }); toast(Object.keys(C.S.srs).length ? 'No hay palabras pendientes. Vuelve más tarde.' : 'Primero termina una lección de vocabulario.'); }
+function review() { const d = C.dueWords().slice(0, 25); if (d.length) return play(d.map(reviewCard), { title: 'Repaso' }); toast(Object.keys(C.S.srs).length ? 'No hay palabras pendientes. Vuelve más tarde.' : 'Primero termina tu primera lección.'); }
 const ACT = {
   review, errors: () => { const e = errorItems(12); if (e.length) play(e, { title: 'Cuaderno de errores' }); else toast('Tu cuaderno está vacío.'); },
-  scen: () => go('situaciones'), mix: () => play(C.mixed(C.seenUnits(), 12), { title: 'Mezcla sorpresa' }),
-  dict: () => play(sents(8, 'dict'), { title: 'Dictado' }),
-  talk: () => { if (C.S.settings.mute) toast('Los ejercicios de hablar están desactivados en Ajustes.'); else play(sents(8, 'speak'), { title: 'Hablar' }); },
+  scen: () => go('situaciones'), mix: () => (C.learned().length ? play(C.mixed(C.learned(), 12), { title: 'Mezcla sorpresa' }) : toast('Primero termina tu primera lección.')),
+  dict: () => (C.learned().length ? play(sents(8, 'dict'), { title: 'Dictado' }) : toast('Primero termina tu primera lección.')),
+  talk: () => { if (C.S.settings.mute) toast('Los ejercicios de hablar están desactivados en Ajustes.'); else if (!C.learned().length) toast('Primero termina tu primera lección.'); else play(sents(8, 'speak'), { title: 'Hablar' }); },
 };
-const sents = (n, k) => sample(C.seenUnits().flatMap((u) => u.sentences.map((_, i) => [u, i])), n).map(([u, i]) => C.sentEx(u, i, k));
+const sents = (n, k) => sample(learnedSents(), n).map(([l, i]) => C.sentEx(l, i, k));
 view.addEventListener('click', (e) => { const b = e.target.closest('[data-a],[data-h]'); if (!b) return; if (b.dataset.h) go(b.dataset.h); else ACT[b.dataset.a]?.(); });
 
 // Si el celular no logra leer en voz alta, se explica qué revisar.

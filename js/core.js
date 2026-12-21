@@ -1,38 +1,71 @@
 // Datos, texto, progreso y repaso espaciado. Sin DOM: también lo usan las pruebas.
-import U1 from '../data/units1.js';
-import U2 from '../data/units2.js';
+import PRE, { NAMES } from '../data/pre.js';
+import A1A from '../data/a1a.js';
+import A1B from '../data/a1b.js';
 import { GLOSS } from '../data/glossary.js';
 
-export const UNITS = [...U1, ...U2];
-export const unit = (id) => UNITS.find((u) => u.id === Number(id));
-export const STEPS = [
-  ['vocab', 'Vocabulario', '🗂️', 'Palabras nuevas con audio'],
-  ['grammar', 'Gramática', '🧩', 'Explicación corta y ejercicios'],
-  ['listen', 'Escucha', '🎧', 'Diálogo y dictado'],
-  ['speak', 'Habla', '🎙️', 'Di las frases en voz alta'],
-  ['read', 'Lee y escribe', '✍️', 'Historia y texto propio'],
-  ['test', 'Reto final', '🏁', 'Aprueba con 80 % o más'],
+export { NAMES };
+export const LEVELS = [
+  { id: 'pre', title: 'Inicio absoluto', sub: 'Para empezar desde cero: saludos, letras, números, frases de clase y el verbo “to be”.', units: PRE },
+  { id: 'a1', title: 'Nivel A1', sub: 'Tu país, tu familia, tu casa, tu día, la comida, la ciudad, las compras y lo que pasa ahora.', units: [...A1A, ...A1B] },
 ];
+export const UNITS = LEVELS.flatMap((lv) => lv.units.map((u) => Object.assign(u, { level: lv.id })));
+UNITS.forEach((u, n) => {
+  u.n = n; u.label = `${u.level === 'pre' ? 'Inicio' : 'Unidad'} ${u.id.slice(1)}`;
+  u.lessons.forEach((l, i) => Object.assign(l, { id: `${u.id}${'abc'[i]}`, unit: u, i }));
+});
+export const unit = (id) => UNITS.find((u) => u.id === id);
+export const LESSONS = UNITS.flatMap((u) => u.lessons);
+LESSONS.forEach((l, n) => { l.n = n; });
+export const lesson = (id) => LESSONS.find((l) => l.id === id);
+export const UNIT_STEPS = [['listen', 'Escucha', '🎧', 'Diálogo, preguntas y dictado'], ['read', 'Lee y escribe', '✍️', 'Historia y texto propio'], ['test', 'Reto de la unidad', '🏁', 'Aprueba con 80 % o más']];
+// La ruta completa en orden: en cada unidad, sus 3 lecciones y luego escucha, lectura y reto.
+export const PATH = UNITS.flatMap((u) => [
+  ...u.lessons.map((l) => ({ key: l.id, kind: 'lesson', u, l, title: l.title, icon: '📘', sub: l.goal })),
+  ...UNIT_STEPS.map(([s, t, icon, sub]) => ({ key: `${u.id}.${s}`, kind: s, u, title: t, icon, sub })),
+]);
+PATH.forEach((p, i) => { p.i = i; });
+export const pathItem = (key) => PATH.find((p) => p.key === key);
 export const SKILLS = { vocab: 'Vocabulario', grammar: 'Gramática', listen: 'Escucha', speak: 'Habla', read: 'Lectura', write: 'Escritura' };
 
 /* ---------- vocabulario ---------- */
 export const WORDS = {};
-for (const u of UNITS) {
-  u.words = u.vocab.map((row, i) => {
+for (const l of LESSONS) {
+  l.words = l.words.map((row, i) => {
+    if (typeof row !== 'string') return row;
     const [emoji, en, es, exEn, exEs] = row.split('|');
-    const w = { id: `${u.id}-${i}`, unit: u.id, emoji, en: en.replace(/’/g, "'"), es, exEn: exEn.replace(/’/g, "'"), exEs };
+    const w = { id: `${l.id}-${i}`, lesson: l.id, unit: l.unit.id, emoji, en: en.replace(/’/g, "'"), es, exEn: exEn.replace(/’/g, "'"), exEs };
     WORDS[w.id] = w;
     return w;
   });
 }
 const dict = {};
+for (const l of LESSONS) for (const a of l.also || []) { const [en, es] = a.split('|'); if (!en.includes(' ')) dict[en.toLowerCase()] = es; }
 for (const w of Object.values(WORDS)) if (!w.en.includes(' ')) dict[w.en.toLowerCase()] = w.es;
-Object.assign(dict, GLOSS);
+for (const [k, v] of Object.entries(GLOSS)) dict[k] ??= v;
+// Piezas de frases de vocabulario (“have breakfast”, “turn left”) que no tienen entrada propia.
+const PIECES = { spell: 'deletrear', number: 'número', breakfast: 'desayuno', lunch: 'comida (mediodía)', dinner: 'cena', half: 'media', past: 'pasadas (la hora)', quarter: 'cuarto', free: 'libre', play: 'jugar; tocar (instrumento)', left: 'izquierda', right: 'derecha; correcto', straight: 'derecho', turn: 'dar vuelta', bed: 'cama', name: 'nombre', last: 'último', first: 'primero', phone: 'teléfono', living: 'sala (living room)', fitting: 'probador (fitting room)', of: 'de', course: 'curso; por supuesto (of course)' };
+for (const [k, v] of Object.entries(PIECES)) dict[k] ??= v;
+const NAMESET = new Set(NAMES.map((n) => n.toLowerCase()));
 export function translate(token) {
   const t = token.toLowerCase().replace(/’/g, "'").replace(/^[^a-z']+|[^a-z']+$/g, '').replace(/^'+|'+$/g, '');
   if (!t) return null;
-  return dict[t] || (t.endsWith("'s") && dict[t.slice(0, -2)] ? `${dict[t.slice(0, -2)]} (posesivo o “es”)` : null);
+  if (dict[t]) return dict[t];
+  if (NAMESET.has(t)) return 'nombre propio';
+  if (t.endsWith("'s")) { const b = translate(t.slice(0, -2)); return b ? `${b} (posesivo o “es”)` : null; }
+  if (t.includes('-')) { const parts = t.split('-').map((x) => dict[x]); return parts.every(Boolean) ? parts.join(' y ') : null; }
+  // Formas con -s, -es, -ies o -ing de palabras conocidas.
+  for (const [end, add, note] of [['ies', 'y', ''], ['es', '', ''], ['s', '', ''], ['ing', '', ' (-ando, -iendo)'], ['ing', 'e', ' (-ando, -iendo)']]) {
+    if (t.endsWith(end) && t.length > end.length + 1) {
+      let b = t.slice(0, -end.length) + add;
+      if (!dict[b] && end === 'ing' && /([a-z])\1$/.test(b)) b = b.slice(0, -1);
+      if (dict[b]) return dict[b] + note;
+    }
+  }
+  return null;
 }
+// Palabras que conservan la mayúscula al ordenar frases.
+const KEEP = new Set(['I', "I'm", ...NAMES, ...Object.values(WORDS).filter((w) => /^[A-Z][a-z]/.test(w.en)).map((w) => w.en.split(' ')[0])]);
 
 /* ---------- utilidades ---------- */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,30 +126,42 @@ const KEY = 'wachanwer-v1';
 const DAY = 86400000;
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fresh = () => ({
-  v: 1, onboarded: false, start: 1, placed: false, xp: 0, days: {}, steps: {}, srs: {}, errors: {}, skills: {}, scen: {}, labs: {}, writings: {}, fixed: 0,
+  v: 2, onboarded: false, start: 0, placed: false, xp: 0, days: {}, done: {}, srs: {}, errors: {}, skills: {}, scen: {}, labs: {}, writings: {}, fixed: 0,
   settings: { name: '', goal: 150, theme: 'auto', voice: '', rate: 0.95, auto: true, mute: false },
 });
 export let S = fresh();
 export function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) adopt(JSON.parse(raw)); } catch { /* datos dañados: se empieza limpio */ }
 }
+// Avance del curso anterior (12 unidades): se conservan puntos, racha, ajustes y estadísticas.
+// Quien ya había estudiado la unidad 1 tiene hecho “¡Hola!” del Inicio absoluto.
+function migrate(old) {
+  const d = { ...old, v: 2, done: {}, srs: {}, errors: {}, writings: {}, start: 0, placed: false };
+  if (Object.keys(old.steps || {}).some((k) => k.startsWith('1.'))) for (const k of ['p1a', 'p1b', 'p1c']) d.done[k] = 100;
+  delete d.steps;
+  return d;
+}
 function adopt(data) {
   const f = fresh();
   const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
-  if (!obj(data) || data.v !== 1) throw new Error('formato');
+  if (obj(data) && data.v === 1) data = migrate(data);
+  if (!obj(data) || data.v !== 2) throw new Error('formato');
   S = f;
   for (const k of Object.keys(f)) {
     if (k === 'settings') { if (obj(data.settings)) for (const s of Object.keys(f.settings)) if (typeof data.settings[s] === typeof f.settings[s]) S.settings[s] = data.settings[s]; }
     else if (typeof data[k] === typeof f[k] && (!obj(f[k]) || obj(data[k]))) S[k] = data[k];
   }
+  S.done = Object.fromEntries(Object.entries(S.done).filter(([k, v]) => pathItem(k) && typeof v === 'number'));
   S.srs = Object.fromEntries(Object.entries(S.srs).filter(([id, c]) => WORDS[id] && obj(c)));
   S.errors = Object.fromEntries(Object.entries(S.errors).filter(([k, e]) => obj(e) && refOk(k)));
-  if (!unit(S.start)) S.start = 1;
+  if (!(S.start >= 0 && S.start < PATH.length)) S.start = 0;
+  for (const l of LESSONS) if (isDone(l.id)) addWords(l);
 }
 function refOk(key) {
-  const [k, u, i] = key.split(':');
-  if (k === 'w') return !!WORDS[u];
-  return !!(unit(u) && (k === 's' ? unit(u).sentences[i] : k === 'g' ? unit(u).gex[i] : null));
+  const [k, a, i] = key.split(':');
+  if (k === 'w') return !!WORDS[a];
+  const l = lesson(a);
+  return !!(l && (k === 's' ? l.sentences[i] : k === 'g' ? l.gex[i] : null));
 }
 export let saveFailed = false;
 export function save() {
@@ -141,25 +186,25 @@ export function skill(name, ok) {
   const s = S.skills[name] || (S.skills[name] = { ok: 0, n: 0 });
   s.n++; if (ok) s.ok++;
 }
-export const stepDone = (u, s) => !!S.steps[`${u}.${s}`];
-export function markStep(u, s, pct = 100) {
-  const k = `${u}.${s}`; S.steps[k] = Math.max(S.steps[k] || 0, pct, 1);
-  if (s === 'vocab') addWords(unit(u));
+// Lo anterior al punto de inicio (examen de ubicación) cuenta como sabido.
+export const isDone = (key) => (S.done[key] || 0) > 0 || (pathItem(key)?.i ?? Infinity) < S.start;
+export function markDone(key, pct = 100) {
+  S.done[key] = Math.max(S.done[key] || 0, pct, 1);
+  const l = lesson(key); if (l) addWords(l);
   save();
 }
-export const unitPct = (u) => Math.round(STEPS.filter(([s]) => stepDone(u, s)).length / STEPS.length * 100);
-export function nextStep() {
-  const order = [...UNITS.filter((u) => u.id >= S.start), ...UNITS.filter((u) => u.id < S.start)];
-  for (const u of order) for (const [s] of STEPS) if (!stepDone(u.id, s)) return { u, s };
-  return null;
-}
-export const seenUnits = () => {
-  const l = UNITS.filter((u) => STEPS.some(([s]) => stepDone(u.id, s)));
-  return l.length ? l : [unit(S.start)];
-};
+export const nextItem = () => PATH.find((p) => !isDone(p.key)) || null;
+// Se avanza en orden: solo está abierto lo ya hecho y lo siguiente.
+export const isOpen = (key) => { const p = pathItem(key), nx = nextItem(); return !!p && (isDone(key) || !nx || p.i <= nx.i); };
+export const unitItems = (u) => PATH.filter((p) => p.u === u);
+export const unitPct = (u) => { const it = unitItems(u); return Math.round(it.filter((p) => isDone(p.key)).length / it.length * 100); };
+export const unitDone = (u) => unitItems(u).every((p) => isDone(p.key));
+// Lecciones ya estudiadas: de aquí salen repasos, prácticas y retos.
+export const learned = () => LESSONS.filter((l) => isDone(l.id));
+export const lessonsDoneIn = (u) => u.lessons.every((l) => isDone(l.id));
 
 /* ---------- repaso espaciado ---------- */
-export function addWords(u) { for (const w of u.words) if (!S.srs[w.id]) S.srs[w.id] = { i: 0, e: 2.3, d: Date.now() + DAY * 0.6, n: 0 }; }
+export function addWords(l) { for (const w of l.words) if (!S.srs[w.id]) S.srs[w.id] = { i: 0, e: 2.3, d: Date.now() + DAY * 0.6, n: 0 }; }
 // grado: 0 otra vez, 1 difícil, 2 bien, 3 fácil
 export function nextInterval(c, g) {
   if (g === 0) return 0;
@@ -187,8 +232,10 @@ export function logFix(ref) {
 }
 
 /* ---------- generadores de ejercicios ---------- */
+// Opciones falsas: solo palabras ya enseñadas (de la misma lección o anteriores).
 const others = (w, key) => {
-  const pool = [...shuffle(unit(w.unit).words), ...shuffle(Object.values(WORDS))];
+  const l = lesson(w.lesson), known = LESSONS.filter((x) => x.n <= l.n).flatMap((x) => x.words);
+  const pool = [...shuffle(l.words), ...shuffle(known)];
   const out = [];
   for (const o of pool) if (o[key] !== w[key] && o.es !== w.es && !out.includes(o[key])) { out.push(o[key]); if (out.length === 3) break; }
   return out;
@@ -201,46 +248,49 @@ export function wordEx(w, kind) {
   return { t: 'type', skill: 'vocab', ref, head: 'Escríbelo en inglés', q: w.es, emoji: w.emoji, big: true, accept: [w.en], typo: true, after: w.en, why: w.exEn };
 }
 const clean = (s) => s.replace(/’/g, "'");
-const KEEP = /^(I|I'm|I'd|I'll|Mexico|Mexican|American|Canada|Canadian|English|Spanish|Ana|Luis|Puebla|Sunday|Monday|Friday|Emma|Maria|Peter|Anna|Max|TV)$/;
 export function orderEx(en, es, ref) {
-  const toks = clean(en).replace(/[.,!?]/g, '').split(/\s+/);
-  if (!KEEP.test(toks[0])) toks[0] = toks[0].toLowerCase();
+  const toks = clean(en).replace(/[“”"]/g, '').replace(/[.,!?…]/g, ' ').trim().split(/\s+/);
+  if (!KEEP.has(toks[0]) && !/^[A-Z]$/.test(toks[0])) toks[0] = toks[0].toLowerCase();
   return { t: 'order', skill: 'grammar', ref, head: 'Ordena la frase', q: es || 'Forma una frase correcta', tokens: toks, accept: [en], after: en };
 }
-export function sentEx(u, i, kind) {
-  const [en, es] = u.sentences[i], ref = `s:${u.id}:${i}`;
+export function sentEx(l, i, kind) {
+  const [en, es] = l.sentences[i], ref = `s:${l.id}:${i}`;
   if (kind === 'order') return orderEx(en, es, ref);
   if (kind === 'speak') return { t: 'speak', skill: 'speak', ref, head: 'Dilo en voz alta', q: en, es };
   return { t: 'type', skill: 'listen', ref, head: 'Escribe lo que escuchas', say: en, hide: true, accept: [en], typo: true, after: en, why: es, slow: true };
 }
-export function gramEx(u, i) {
-  const [k, q, a, why] = u.gex[i], ref = `g:${u.id}:${i}`;
+// Distingue opciones en español (“Abro mi libro”) de opciones en inglés.
+export const isEnglish = (o) => !/[áéíóúñ¿¡]|\b(de|la|el|mi|mis|un|una|en|y|con|que|lo|las|los|es|se|abro|cierro|leo|escucho|siento|pongo|roja|azul|negra|cansado|feliz|triste|hasta|solo|dos|tres|uno|cómo|quién|dónde)\b/i.test(o);
+export const fullOf = (q, a) => q.replace('___', a).replace(/\s*\([^)]*\)/g, '').replace(/^./, (c) => c.toUpperCase());
+export function gramEx(l, i) {
+  const [k, q, a, why] = l.gex[i], ref = `g:${l.id}:${i}`;
   if (k === 'mc') {
-    const full = q.includes('___') && !a[0].startsWith('(') ? q.replace('___', a[0]).replace(/\s*\([^)]*\)/g, '') : (/[a-z]/i.test(a[0]) && a[0].includes(' ') ? a[0] : '');
-    return { t: 'mc', skill: 'grammar', ref, head: 'Elige la opción correcta', q, options: a, enOptions: true, why, after: full };
+    const full = q.includes('___') && !a[0].startsWith('(') ? fullOf(q, a[0]) : (/[a-z]/i.test(a[0]) && a[0].includes(' ') ? a[0] : '');
+    return { t: 'mc', skill: 'grammar', ref, head: 'Elige la opción correcta', q, options: a, enOptions: a.every(isEnglish), why, after: full };
   }
   const accept = a.split('|');
-  if (k === 'fill') return { t: 'type', skill: 'grammar', ref, head: 'Completa la frase', q, accept, why, after: q.replace('___', accept[0]).replace(/\s*\([^)]*\)/g, '').replace(/^./, (c) => c.toUpperCase()) };
+  if (k === 'fill') return { t: 'type', skill: 'grammar', ref, head: 'Completa la frase', q, accept, why, after: fullOf(q, accept[0]) };
   return { t: 'type', skill: 'grammar', ref, head: 'Corrige el error', q, wrong: true, accept, why, after: accept[0], strict: norm(q) === norm(accept[0]) };
 }
 // Para repasar errores se cambia la forma del ejercicio respecto a la última vez.
 export function fromRef(ref, turn = 0) {
   const [k, a, b] = ref.split(':');
   if (k === 'w') return wordEx(WORDS[a], ['es', 'type', 'hear', 'en'][turn % 4]);
-  const u = unit(a), i = Number(b);
-  if (k === 's') return sentEx(u, i, ['order', 'dict'][turn % 2]);
-  const g = gramEx(u, i);
+  const l = lesson(a), i = Number(b);
+  if (k === 's') return sentEx(l, i, ['order', 'dict'][turn % 2]);
+  const g = gramEx(l, i);
   const words = g.after ? g.after.split(/\s+/).length : 0;
   return turn % 2 && words >= 3 && words <= 9 && !/[.?!] /.test(g.after) ? { ...orderEx(g.after, '', ref), why: g.why } : g;
 }
 export const qEx = (q, sk) => ({ t: 'mc', skill: sk, head: 'Comprensión', q: q[0], options: q.slice(1) });
 
-export function mixed(units, n) {
+// Mezcla de ejercicios solo con lo que enseñan las lecciones dadas.
+export function mixed(lessons, n) {
   const pool = [];
-  for (const u of units) {
-    for (const w of u.words) pool.push(() => wordEx(w, sample(['en', 'es', 'hear', 'type'], 1)[0]));
-    u.sentences.forEach((_, i) => { pool.push(() => sentEx(u, i, 'order')); pool.push(() => sentEx(u, i, 'dict')); });
-    u.gex.forEach((_, i) => { pool.push(() => gramEx(u, i)); pool.push(() => gramEx(u, i)); });
+  for (const l of lessons) {
+    for (const w of l.words) pool.push(() => wordEx(w, sample(['en', 'es', 'hear', 'type'], 1)[0]));
+    l.sentences.forEach((_, i) => { pool.push(() => sentEx(l, i, 'order')); pool.push(() => sentEx(l, i, 'dict')); });
+    l.gex.forEach((_, i) => { pool.push(() => gramEx(l, i)); pool.push(() => gramEx(l, i)); });
   }
   const seen = new Set(), out = [];
   for (const f of shuffle(pool)) { const e = f(); if (!seen.has(e.ref)) { seen.add(e.ref); out.push(e); } if (out.length >= n) break; }
@@ -251,6 +301,9 @@ export function checkTyped(ex, value) {
   if (ex.strict) return { ok: ex.accept.some((a) => a.replace(/[.!?]/g, '').trim() === value.replace(/[.!?]/g, '').trim()) };
   const v = norm(value);
   if (ex.accept.some((a) => norm(a) === v)) return { ok: true };
+  // Deletreo: “A-N-A”, “A N A” y “ANA” valen lo mismo.
+  const letters = (s) => norm(s).split(' ').every((t) => t.length === 1);
+  if (ex.accept.some((a) => letters(a) && norm(a).replace(/ /g, '') === v.replace(/ /g, ''))) return { ok: true };
   if (ex.typo && ex.accept.some((a) => { const n = norm(a); return n.length > 4 && distance(n, v) <= (n.length > 20 ? 2 : 1); })) return { ok: true, typo: true };
   return { ok: false };
 }
@@ -285,16 +338,17 @@ export function reviewWriting(text, w) {
 
 /* ---------- medallas ---------- */
 export const BADGES = [
-  ['🌱', 'Primer paso', 'Termina tu primera lección', () => Object.keys(S.steps).length >= 1],
+  ['🌱', 'Primer paso', 'Termina tu primera lección', () => LESSONS.some((l) => (S.done[l.id] || 0) > 0)],
   ['🔥', 'Tres seguidos', 'Racha de 3 días', () => streak() >= 3],
   ['⚡', 'Semana completa', 'Racha de 7 días', () => streak() >= 7],
   ['🎯', 'Meta cumplida', 'Alcanza tu meta diaria', () => Object.values(S.days).some((x) => x >= S.settings.goal)],
-  ['📘', 'Unidad dominada', 'Completa una unidad', () => UNITS.some((u) => unitPct(u.id) === 100)],
+  ['📘', 'Unidad dominada', 'Aprueba el reto de una unidad', () => UNITS.some((u) => (S.done[`${u.id}.test`] || 0) > 0)],
+  ['🚀', 'Despegue', 'Termina el Inicio absoluto', () => LEVELS[0].units.every(unitDone)],
   ['🗣️', 'Sin pena', 'Di 25 frases en voz alta', () => (S.skills.speak?.ok || 0) >= 25],
   ['👂', 'Buen oído', '40 aciertos de escucha', () => (S.skills.listen?.ok || 0) >= 40],
   ['🧠', 'Memoria', 'Repasa 100 tarjetas', () => Object.values(S.srs).reduce((a, c) => a + c.n, 0) >= 100],
   ['🩹', 'Del error se aprende', 'Corrige 10 errores del cuaderno', () => S.fixed >= 10],
-  ['🎭', 'Vida real', 'Termina las 5 situaciones', () => Object.keys(S.scen).length >= 5],
+  ['🎭', 'Vida real', 'Termina 3 situaciones', () => Object.keys(S.scen).length >= 3],
   ['✍️', 'Escritor', 'Escribe 5 textos', () => Object.keys(S.writings).length >= 5],
-  ['🏆', 'Nivel A1', 'Completa las 12 unidades', () => UNITS.every((u) => unitPct(u.id) === 100)],
+  ['🏆', 'Nivel A1', 'Completa las 12 unidades del A1', () => LEVELS[1].units.every(unitDone)],
 ];

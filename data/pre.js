@@ -1,0 +1,657 @@
+// Nivel “Inicio absoluto” (Pre-A1): para quien empieza sin saber nada.
+// Cada unidad tiene 3 lecciones cortas y un cierre (diálogo, historia, escritura y reto).
+// Lección:
+//   words:     'emoji|inglés|español|ejemplo en inglés|ejemplo en español'
+//   also:      palabras de apoyo que se explican en la lección: 'inglés|español'
+//   chunks:    frases fijas que se aprenden enteras (aún sin explicar su gramática)
+//   tags:      estructuras de gramática que la lección enseña (ver tests: no se usan antes)
+//   grammar:   explicación corta (table es opcional)
+//   gex:       ['mc', pregunta, [correcta, ...], porqué] · ['fill', frase con ___, respuesta|otra, porqué] · ['fix', frase mal, correcta|otra, porqué]
+//   sentences: frases para ordenar, dictado y hablar
+// Regla: cada frase en inglés usa solo palabras y estructuras ya enseñadas (lo revisa npm test).
+
+export const NAMES = ['Ana', 'Sam', 'Luis', 'Emma', 'Max', 'Laura', 'Tom', 'Lucy', 'Carlos', 'Maria', 'Mr', 'Mrs', 'Brown', 'Lee', 'Kate', 'Ben', 'Rosa', 'Daniel', 'Peter', 'Sofia', 'Lopez', 'Puebla'];
+
+const L = (letter, sound, ex) => `${letter}|${letter}|se dice “${sound}”|${ex}|${ex}`;
+
+export default [
+{
+  id: 'p1', emoji: '👋', title: '¡Hola!', en: 'Hello! Goodbye!',
+  goals: ['Puedo saludar según la hora del día', 'Puedo pedir algo con cortesía y dar las gracias', 'Puedo decir mi nombre y preguntar el de otra persona'],
+  lessons: [
+    {
+      title: 'Hola y adiós', goal: 'Puedo saludar y despedirme.',
+      words: [
+        '👋|hello|hola|Hello, Ana!|¡Hola, Ana!',
+        '🙋|hi|hola (informal)|Hi, Sam!|¡Hola, Sam!',
+        '🌅|good morning|buenos días|Good morning, Ana!|¡Buenos días, Ana!',
+        '🌇|good afternoon|buenas tardes|Good afternoon, Sam!|¡Buenas tardes, Sam!',
+        '🌆|good evening|buenas noches (al llegar)|Good evening!|¡Buenas noches!',
+        '🌙|good night|buenas noches (al despedirte)|Good night, Ana!|¡Buenas noches, Ana!',
+        '🚪|goodbye|adiós|Goodbye, Sam!|¡Adiós, Sam!',
+        '✋|bye|adiós (informal)|Bye, Ana!|¡Adiós, Ana!',
+      ],
+      grammar: {
+        title: 'Saludar según la hora', intro: 'En inglés el saludo cambia con la hora del día. “Hello” y “hi” sirven a cualquier hora.',
+        table: [['Hora', 'Al llegar', 'Al irte'], ['Mañana', 'Good morning', 'Goodbye / Bye'], ['Tarde', 'Good afternoon', 'Goodbye / Bye'], ['Noche', 'Good evening', 'Good night']],
+        points: [
+          ['“Good night” es solo para despedirse.', 'En la noche, al llegar dices “good evening”. Al irte o antes de dormir, “good night”.', [['Good evening, Sam!', '¡Buenas noches, Sam! (al llegar)'], ['Good night, Ana!', '¡Buenas noches, Ana! (al irte)']]],
+          ['“Hi” y “bye” son informales.', 'Úsalos con amigos y familia.', [['Hi, Ana!', '¡Hola, Ana!'], ['Bye, Sam!', '¡Adiós, Sam!']]],
+        ],
+        tip: 'La “h” de hello y hi sí se pronuncia: es un poco de aire, como cuando empañas un vidrio.',
+      },
+      gex: [
+        ['mc', 'Son las 9 de la mañana. Llegas a la oficina.', ['Good morning!', 'Good night!', 'Good afternoon!'], 'En la mañana se dice “good morning”.'],
+        ['mc', 'Son las 10 de la noche. Te vas a dormir.', ['Good night!', 'Good evening!', 'Good morning!'], '“Good night” es para despedirse en la noche.'],
+        ['mc', 'Son las 4 de la tarde. Saludas a tu maestra.', ['Good afternoon!', 'Good morning!', 'Goodbye!'], 'En la tarde se dice “good afternoon”.'],
+        ['mc', 'Son las 8 de la noche. Llegas a una fiesta.', ['Good evening!', 'Good night!', 'Bye!'], 'Al llegar en la noche se dice “good evening”.'],
+        ['mc', '¿Cuál es la forma informal de “hello”?', ['hi', 'bye', 'good night'], '“Hi” es el saludo informal.'],
+        ['mc', '¿Cuál es la forma informal de “goodbye”?', ['bye', 'hi', 'hello'], '“Bye” es la despedida informal.'],
+        ['fill', 'Good ___! (mañana)', 'morning', 'Mañana = morning.'],
+        ['fill', 'Good ___! (tarde)', 'afternoon', 'Tarde = afternoon.'],
+      ],
+      sentences: [
+        ['Hello, Ana!', '¡Hola, Ana!'], ['Good morning, Sam!', '¡Buenos días, Sam!'], ['Good afternoon!', '¡Buenas tardes!'],
+        ['Good night, Ana!', '¡Buenas noches, Ana!'], ['Goodbye, Sam!', '¡Adiós, Sam!'], ['Hi! Good evening!', '¡Hola! ¡Buenas noches!'],
+      ],
+    },
+    {
+      title: 'Por favor y gracias', goal: 'Puedo pedir algo con cortesía, disculparme y dar las gracias.',
+      words: [
+        '🙏|please|por favor|Yes, please.|Sí, por favor.',
+        '💛|thank you|gracias|Thank you, Ana!|¡Gracias, Ana!',
+        '😊|thanks|gracias (informal)|Thanks, Sam!|¡Gracias, Sam!',
+        '😅|sorry|perdón / lo siento|Sorry, Ana!|¡Perdón, Ana!',
+        '🙋‍♀️|excuse me|disculpe / con permiso|Excuse me!|¡Disculpe!',
+        '✅|yes|sí|Yes, please.|Sí, por favor.',
+        '❌|no|no|No, thank you.|No, gracias.',
+        '👌|OK|está bien / de acuerdo|OK, thanks!|¡De acuerdo, gracias!',
+      ],
+      grammar: {
+        title: 'Palabras para ser amable', intro: 'Estas palabras se usan muchísimo en inglés. Con ellas ya puedes ser amable en cualquier lugar.',
+        points: [
+          ['“Excuse me” o “sorry”', '“Excuse me” es para pedir paso o llamar la atención. “Sorry” es para disculparte.', [['Excuse me!', '¡Disculpe!'], ['Sorry, Sam!', '¡Perdón, Sam!']]],
+          ['Sí y no, con cortesía', 'Agrega “please” o “thank you”.', [['Yes, please.', 'Sí, por favor.'], ['No, thank you.', 'No, gracias.']]],
+        ],
+        tip: 'En inglés se dice “please” y “thank you” muy seguido: en tiendas, en el trabajo y en casa.',
+      },
+      gex: [
+        ['mc', 'Alguien te ayuda. ¿Qué dices?', ['Thank you!', 'Sorry!', 'Excuse me!'], 'Para agradecer: thank you o thanks.'],
+        ['mc', 'Pisas a alguien sin querer.', ['Sorry!', 'Thanks!', 'Please!'], 'Para disculparte: sorry.'],
+        ['mc', 'Quieres pasar entre la gente.', ['Excuse me!', 'Thank you!', 'Good night!'], 'Para pedir paso: excuse me.'],
+        ['mc', 'Te ofrecen algo y sí lo quieres.', ['Yes, please.', 'No, thank you.', 'Sorry!'], 'Sí, por favor = yes, please.'],
+        ['mc', 'Te ofrecen algo y no lo quieres.', ['No, thank you.', 'Yes, please.', 'Hello!'], 'No, gracias = no, thank you.'],
+        ['fill', 'Thank ___!', 'you', 'Gracias = thank you.'],
+        ['fill', 'Excuse ___!', 'me', 'Disculpe = excuse me.'],
+      ],
+      sentences: [
+        ['Yes, please.', 'Sí, por favor.'], ['No, thank you.', 'No, gracias.'], ['Thank you, Sam!', '¡Gracias, Sam!'],
+        ['Sorry, Ana!', '¡Perdón, Ana!'], ['Excuse me!', '¡Disculpe!'], ['OK, thanks!', '¡De acuerdo, gracias!'],
+      ],
+    },
+    {
+      title: '¿Cómo te llamas?', goal: 'Puedo decir mi nombre, preguntar el de otra persona y cómo está.',
+      chunks: ['My name is', "What's your name?", 'How are you?', "I'm fine", 'Nice to meet you', 'And you?'],
+      words: [
+        '🙋|my name is|mi nombre es / me llamo|My name is Ana.|Mi nombre es Ana.',
+        "❓|what's your name?|¿cómo te llamas?|Hi! What's your name?|¡Hola! ¿Cómo te llamas?",
+        '🤝|nice to meet you|mucho gusto|Nice to meet you, Sam!|¡Mucho gusto, Sam!',
+        '🙂|how are you?|¿cómo estás?|Hello, Ana! How are you?|¡Hola, Ana! ¿Cómo estás?',
+        "👍|I'm fine|estoy bien|I'm fine, thanks.|Estoy bien, gracias.",
+        "↩️|and you?|¿y tú?|I'm fine, thank you. And you?|Estoy bien, gracias. ¿Y tú?",
+      ],
+      also: ['my|mi', 'your|tu, su', 'name|nombre', 'and|y', 'fine|bien'],
+      grammar: {
+        title: 'Frases completas para presentarte', intro: 'Por ahora aprende estas frases enteras, como bloques. Más adelante verás cómo funcionan por dentro.',
+        points: [
+          ['Para decir tu nombre', '', [['My name is Ana.', 'Mi nombre es Ana.'], ['Hi! My name is Sam.', '¡Hola! Me llamo Sam.']]],
+          ['Para preguntar', '', [["What's your name?", '¿Cómo te llamas?'], ['How are you?', '¿Cómo estás?']]],
+          ['Para contestar', '', [["I'm fine, thanks. And you?", 'Estoy bien, gracias. ¿Y tú?'], ['Nice to meet you!', '¡Mucho gusto!']]],
+        ],
+        tip: '“What’s” es la forma corta de “what is”. Al hablar casi siempre se dice “what’s”.',
+      },
+      gex: [
+        ['mc', 'Quieres saber el nombre de alguien.', ["What's your name?", 'How are you?', 'Nice to meet you!'], '¿Cómo te llamas? = What’s your name?'],
+        ['mc', 'Te preguntan “How are you?”. Contestas:', ["I'm fine, thanks.", 'My name is Ana.', 'Goodbye!'], '“How are you?” pregunta cómo estás.'],
+        ['mc', 'Te presentan a alguien nuevo.', ['Nice to meet you!', 'Good night!', 'Sorry!'], 'Mucho gusto = nice to meet you.'],
+        ['fill', 'My ___ is Ana.', 'name', 'Mi nombre = my name.'],
+        ['fill', "What's your ___?", 'name', '¿Cuál es tu nombre? = What’s your name?'],
+        ['fill', "I'm fine, thanks. And ___?", 'you', '¿Y tú? = And you?'],
+        ['fix', 'Name is Ana.', 'My name is Ana.', 'Falta “my”: My name is Ana.'],
+      ],
+      sentences: [
+        ['My name is Ana.', 'Mi nombre es Ana.'], ["What's your name?", '¿Cómo te llamas?'], ['How are you?', '¿Cómo estás?'],
+        ["I'm fine, thanks.", 'Estoy bien, gracias.'], ['Nice to meet you!', '¡Mucho gusto!'], ["I'm fine, thank you. And you?", 'Estoy bien, gracias. ¿Y tú?'],
+      ],
+    },
+  ],
+  dialogue: {
+    title: 'Mucho gusto', setting: 'Sam y Ana se conocen en la mañana.',
+    lines: [
+      ['Sam', 'Good morning! My name is Sam.', '¡Buenos días! Me llamo Sam.'],
+      ['Ana', "Hello, Sam! My name is Ana.", '¡Hola, Sam! Me llamo Ana.'],
+      ['Sam', 'Nice to meet you, Ana!', '¡Mucho gusto, Ana!'],
+      ['Ana', 'Nice to meet you! How are you?', '¡Mucho gusto! ¿Cómo estás?'],
+      ['Sam', "I'm fine, thanks. And you?", 'Bien, gracias. ¿Y tú?'],
+      ['Ana', "I'm fine, thank you. Goodbye, Sam!", 'Bien, gracias. ¡Adiós, Sam!'],
+      ['Sam', 'Bye, Ana!', '¡Adiós, Ana!'],
+    ],
+    q: [['¿Cómo se llama ella?', 'Ana', 'Emma', 'Sam'], ['¿A qué hora del día hablan?', 'En la mañana', 'En la noche', 'En la tarde']],
+  },
+  story: {
+    title: 'Good evening!',
+    text: [['Good evening! My name is Luis.', '¡Buenas noches! Me llamo Luis.'], ['Hello, Luis! My name is Emma.', '¡Hola, Luis! Me llamo Emma.'], ['Nice to meet you, Emma!', '¡Mucho gusto, Emma!'], ['How are you, Luis?', '¿Cómo estás, Luis?'], ["I'm fine, thanks. And you?", 'Bien, gracias. ¿Y tú?'], ["I'm fine, thank you!", '¡Bien, gracias!'], ['Good night, Emma!', '¡Buenas noches, Emma!'], ['Bye, Luis!', '¡Adiós, Luis!']],
+    q: [['¿A qué hora del día se conocen?', 'En la noche', 'En la mañana', 'En la tarde'], ['¿Cómo se llama él?', 'Luis', 'Emma', 'Sam']],
+  },
+  writing: { prompt: 'Escribe un saludo: saluda, di tu nombre y pregunta cómo está la otra persona.', min: 6, starters: ['Hello!', 'My name is…', 'How are you?'], checks: [['Saludas', 'hello|hi|good (morning|afternoon|evening)'], ['Dices tu nombre', 'my name is'], ['Preguntas cómo está', 'how are you']], model: 'Hello! My name is Laura. How are you? Nice to meet you!' },
+  pron: 'h', videos: [['PeU3pYIkOeo', 'How to Introduce Yourself in English', 'The English Hub'], ['2WKJYekTKBQ', 'Hello! Nice to meet you', 'English with Kateryna']],
+},
+{
+  id: 'p2', emoji: '🔤', title: 'Las letras', en: 'A, B, C',
+  goals: ['Puedo reconocer las letras en inglés', 'Puedo deletrear mi nombre', 'Puedo entender un nombre que me deletrean'],
+  lessons: [
+    {
+      title: 'De la A a la I', goal: 'Puedo decir las primeras letras, sobre todo las vocales A, E, I.',
+      words: [L('A', 'ei', 'A, B, C.'), L('B', 'bi', 'A, B, C.'), L('C', 'si', 'A, B, C.'), L('D', 'di', 'D, E, F.'), L('E', 'i', 'D, E, F.'), L('F', 'ef', 'D, E, F.'), L('G', 'yi', 'G, H, I.'), L('H', 'eich', 'G, H, I.'), L('I', 'ai', 'G, H, I.')],
+      grammar: {
+        title: 'El alfabeto en inglés', intro: 'Las letras se escriben igual que en español, pero muchas suenan distinto. Las vocales son las más engañosas.',
+        table: [['Letra', 'Suena como'], ['A', 'ei'], ['E', 'i'], ['I', 'ai'], ['G', 'yi'], ['H', 'eich']],
+        points: [['Cuidado con A, E, I', 'Tendemos a decirlas como en español.', [['A, E, I.', '“ei”, “i”, “ai”']]]],
+        tip: 'Para recordar: la E inglesa suena como nuestra “i”, y la I inglesa suena “ai”, como en “hi”.',
+      },
+      gex: [
+        ['mc', '¿Qué letra se dice “ei”?', ['A', 'E', 'I'], 'La A suena “ei”.'],
+        ['mc', '¿Qué letra se dice “i”?', ['E', 'I', 'A'], 'En inglés la E suena “i”.'],
+        ['mc', '¿Qué letra se dice “ai”?', ['I', 'E', 'A'], 'La I suena “ai”, como en “hi”.'],
+        ['mc', '¿Qué letra se dice “yi”?', ['G', 'H', 'C'], 'La G suena “yi”.'],
+        ['mc', '¿Qué letra se dice “eich”?', ['H', 'A', 'E'], 'La H suena “eich”.'],
+        ['mc', '¿Qué letra se dice “si”?', ['C', 'E', 'D'], 'La C suena “si”.'],
+      ],
+      sentences: [['A, B, C.', 'A, B, C.'], ['D, E, F.', 'D, E, F.'], ['G, H, I.', 'G, H, I.'], ['A, E, I.', 'A, E, I.'], ['B, C, D.', 'B, C, D.']],
+    },
+    {
+      title: 'De la J a la R', goal: 'Puedo decir las letras de la J a la R sin confundir J con G.',
+      words: [L('J', 'yei', 'J, K, L.'), L('K', 'kei', 'J, K, L.'), L('L', 'el', 'J, K, L.'), L('M', 'em', 'M, N, O.'), L('N', 'en', 'M, N, O.'), L('O', 'ou', 'M, N, O.'), L('P', 'pi', 'P, Q, R.'), L('Q', 'kiu', 'P, Q, R.'), L('R', 'ar', 'P, Q, R.')],
+      grammar: {
+        title: 'Letras que confunden', intro: 'La J y la G se parecen en inglés: la G es “yi” y la J es “yei”.',
+        table: [['Letra', 'Suena como'], ['G', 'yi'], ['J', 'yei'], ['O', 'ou'], ['Q', 'kiu'], ['R', 'ar']],
+        points: [['G y J', 'Escucha la diferencia.', [['G, J.', '“yi”, “yei”']]], ['La R', 'Se dice “ar”, con la lengua hacia atrás, sin vibrar.', [['P, Q, R.', '“pi”, “kiu”, “ar”']]]],
+        tip: 'La O no es “o”: se dice “ou”, como si cerraras un poco la boca al final.',
+      },
+      gex: [
+        ['mc', '¿Qué letra se dice “yei”?', ['J', 'G', 'K'], 'La J suena “yei”. La G es “yi”.'],
+        ['mc', '¿Qué letra se dice “kei”?', ['K', 'Q', 'A'], 'La K suena “kei”.'],
+        ['mc', '¿Qué letra se dice “ou”?', ['O', 'A', 'E'], 'La O suena “ou”.'],
+        ['mc', '¿Qué letra se dice “kiu”?', ['Q', 'K', 'C'], 'La Q suena “kiu”.'],
+        ['mc', '¿Qué letra se dice “ar”?', ['R', 'A', 'L'], 'La R suena “ar”.'],
+        ['mc', '¿Qué letra se dice “pi”?', ['P', 'B', 'E'], 'La P suena “pi”.'],
+      ],
+      sentences: [['J, K, L.', 'J, K, L.'], ['M, N, O.', 'M, N, O.'], ['P, Q, R.', 'P, Q, R.'], ['G, J.', 'G, J.'], ['A, E, I, O.', 'A, E, I, O.']],
+    },
+    {
+      title: 'De la S a la Z y deletrear', goal: 'Puedo deletrear mi nombre y preguntar cómo se escribe uno.',
+      chunks: ['How do you spell it?'],
+      words: [L('S', 'es', 'S, T, U.'), L('T', 'ti', 'S, T, U.'), L('U', 'iu', 'S, T, U.'), L('V', 'vi', 'V, W, X.'), L('W', 'dábliu', 'V, W, X.'), L('X', 'ex', 'V, W, X.'), L('Y', 'uai', 'Y, Z.'), L('Z', 'zi', 'Y, Z.'),
+        "✍️|how do you spell it?|¿cómo se escribe?|My name is Sam. S-A-M.|Me llamo Sam. S-A-M."],
+      grammar: {
+        title: 'Deletrear', intro: 'En inglés es muy común que te pidan deletrear tu nombre: “How do you spell it?”. Se dice letra por letra.',
+        table: [['Letra', 'Suena como'], ['U', 'iu'], ['W', 'dábliu'], ['Y', 'uai'], ['Z', 'zi']],
+        points: [['Letra por letra', 'Si hay dos letras iguales seguidas, puedes decir las dos.', [['A-N-A.', 'Ana'], ['E-M-M-A.', 'Emma']]]],
+        tip: 'Practica deletrear tu nombre y tu apellido: lo vas a necesitar en llamadas, hoteles y trámites.',
+      },
+      gex: [
+        ['mc', '¿Qué letra se dice “dábliu”?', ['W', 'V', 'U'], 'La W suena “dábliu” (doble u).'],
+        ['mc', '¿Qué letra se dice “uai”?', ['Y', 'I', 'W'], 'La Y suena “uai”.'],
+        ['mc', '¿Qué letra se dice “iu”?', ['U', 'O', 'W'], 'La U suena “iu”.'],
+        ['mc', '¿Cómo se deletrea “Sam”?', ['S-A-M', 'S-E-M', 'C-A-M'], 'S “es”, A “ei”, M “em”.'],
+        ['mc', 'Quieres saber cómo se escribe un nombre.', ['How do you spell it?', 'How are you?', "What's your name?"], '¿Cómo se escribe? = How do you spell it?'],
+        ['fill', 'How do you ___ it?', 'spell', 'Deletrear = spell.'],
+      ],
+      sentences: [['S, T, U.', 'S, T, U.'], ['V, W, X.', 'V, W, X.'], ['Y, Z.', 'Y, Z.'], ['S-A-M.', 'Sam'], ['L-U-I-S.', 'Luis'], ['How do you spell it?', '¿Cómo se escribe?']],
+    },
+  ],
+  dialogue: {
+    title: '¿Cómo se escribe?', setting: 'Sam anota el nombre de Ana.',
+    lines: [
+      ['Sam', "Hi! What's your name?", '¡Hola! ¿Cómo te llamas?'],
+      ['Ana', 'My name is Ana.', 'Me llamo Ana.'],
+      ['Sam', 'How do you spell it?', '¿Cómo se escribe?'],
+      ['Ana', 'A-N-A.', 'A-N-A.'],
+      ['Sam', 'A-N-A. Thank you!', 'A-N-A. ¡Gracias!'],
+      ['Ana', "What's your name?", '¿Y tú cómo te llamas?'],
+      ['Sam', 'My name is Sam. S-A-M.', 'Me llamo Sam. S-A-M.'],
+      ['Ana', 'Nice to meet you, Sam!', '¡Mucho gusto, Sam!'],
+    ],
+    q: [['¿Cómo se deletrea el nombre de ella?', 'A-N-A', 'A-N-N-A', 'E-N-A'], ['¿Qué pregunta Sam?', 'Cómo se escribe el nombre', 'Cómo está Ana', 'Dónde vive Ana']],
+  },
+  story: {
+    title: 'E-M-M-A',
+    text: [['Hello! My name is Emma.', '¡Hola! Me llamo Emma.'], ['How do you spell it?', '¿Cómo se escribe?'], ['E-M-M-A.', 'E-M-M-A.'], ['Hi, Emma! My name is Luis.', '¡Hola, Emma! Me llamo Luis.'], ['L-U-I-S.', 'L-U-I-S.'], ['Nice to meet you, Luis!', '¡Mucho gusto, Luis!']],
+    q: [['¿Cuántas M tiene “Emma”?', 'Dos', 'Una', 'Tres'], ['¿Cómo se escribe el nombre de él?', 'L-U-I-S', 'L-E-W-I-S', 'L-O-U-I-S']],
+  },
+  writing: { prompt: 'Escribe tu nombre y deletréalo con guiones, como en el ejemplo.', min: 4, starters: ['My name is…', 'How do you spell it?'], checks: [['Dices tu nombre', 'my name is'], ['Lo deletreas con guiones', '[a-z]-[a-z]']], model: 'My name is Laura. L-A-U-R-A.' },
+  pron: 'h', videos: [],
+},
+{
+  id: 'p3', emoji: '🔢', title: 'Los números', en: 'One, two, three',
+  goals: ['Puedo contar del 0 al 20', 'Puedo decir mi edad', 'Puedo dar mi número de teléfono'],
+  lessons: [
+    {
+      title: 'Del 0 al 10', goal: 'Puedo contar del cero al diez.',
+      words: [
+        '0️⃣|zero|cero|Zero, one, two.|Cero, uno, dos.', '1️⃣|one|uno|One, two, three.|Uno, dos, tres.', '2️⃣|two|dos|One, two, three.|Uno, dos, tres.',
+        '3️⃣|three|tres|One, two, three.|Uno, dos, tres.', '4️⃣|four|cuatro|Four, five, six.|Cuatro, cinco, seis.', '5️⃣|five|cinco|Four, five, six.|Cuatro, cinco, seis.',
+        '6️⃣|six|seis|Four, five, six.|Cuatro, cinco, seis.', '7️⃣|seven|siete|Seven, eight, nine.|Siete, ocho, nueve.', '8️⃣|eight|ocho|Seven, eight, nine.|Siete, ocho, nueve.',
+        '9️⃣|nine|nueve|Seven, eight, nine.|Siete, ocho, nueve.', '🔟|ten|diez|Eight, nine, ten.|Ocho, nueve, diez.',
+      ],
+      grammar: {
+        title: 'Contar en inglés', intro: 'Escucha cada número y repítelo. Algunos tienen sonidos nuevos.',
+        points: [['Two, three', '“Two” suena “tu”. En “three”, saca la punta de la lengua entre los dientes.', [['Two, three.', 'Dos, tres.']]], ['Eight', 'Suena “eit”: la “gh” no se pronuncia.', [['Seven, eight, nine.', 'Siete, ocho, nueve.']]]],
+        tip: 'Cuenta en inglés lo que ves en el día: escalones, monedas, semáforos.',
+      },
+      gex: [
+        ['mc', '¿Cómo se dice 7?', ['seven', 'six', 'nine'], '7 = seven.'],
+        ['mc', '¿Cómo se dice 3?', ['three', 'two', 'ten'], '3 = three.'],
+        ['mc', '¿Qué número es “eight”?', ['8', '6', '3'], 'Eight = 8.'],
+        ['fill', 'Two + three = ___', 'five', '2 + 3 = 5 = five.'],
+        ['fill', 'Four + four = ___', 'eight', '4 + 4 = 8 = eight.'],
+        ['fill', 'One, two, ___, four', 'three', 'El que falta es 3 = three.'],
+        ['fill', 'Ten - one = ___', 'nine', '10 - 1 = 9 = nine.'],
+      ],
+      sentences: [['One, two, three.', 'Uno, dos, tres.'], ['Four, five, six.', 'Cuatro, cinco, seis.'], ['Seven, eight, nine, ten.', 'Siete, ocho, nueve, diez.'], ['Ten, nine, eight.', 'Diez, nueve, ocho.'], ['Zero, five, two.', 'Cero, cinco, dos.']],
+    },
+    {
+      title: 'Del 11 al 20', goal: 'Puedo contar del once al veinte.',
+      words: [
+        '🔢|eleven|once|Ten, eleven, twelve.|Diez, once, doce.', '🔢|twelve|doce|Ten, eleven, twelve.|Diez, once, doce.', '🔢|thirteen|trece|Thirteen, fourteen.|Trece, catorce.',
+        '🔢|fourteen|catorce|Thirteen, fourteen.|Trece, catorce.', '🔢|fifteen|quince|Fifteen, sixteen.|Quince, dieciséis.', '🔢|sixteen|dieciséis|Fifteen, sixteen.|Quince, dieciséis.',
+        '🔢|seventeen|diecisiete|Seventeen, eighteen.|Diecisiete, dieciocho.', '🔢|eighteen|dieciocho|Seventeen, eighteen.|Diecisiete, dieciocho.', '🔢|nineteen|diecinueve|Nineteen, twenty.|Diecinueve, veinte.',
+        '🔢|twenty|veinte|Nineteen, twenty.|Diecinueve, veinte.',
+      ],
+      grammar: {
+        title: 'Los números “-teen”', intro: 'Del 13 al 19 todos terminan en “-teen”, y la fuerza va al final: thir-TEEN.',
+        table: [['Número', 'Se forma con'], ['13', 'thir + teen'], ['15', 'fif + teen'], ['16', 'six + teen'], ['18', 'eigh + teen']],
+        points: [['Once y doce son especiales', 'No terminan en -teen.', [['Eleven, twelve.', 'Once, doce.']]], ['El resto lleva -teen', '', [['Fourteen, sixteen, seventeen.', 'Catorce, dieciséis, diecisiete.']]]],
+        tip: 'Alarga el final: “fif-TEEN”. Así no se confunde con otros números que verás más adelante.',
+      },
+      gex: [
+        ['mc', '¿Cómo se dice 12?', ['twelve', 'twenty', 'eleven'], '12 = twelve.'],
+        ['mc', '¿Cómo se dice 15?', ['fifteen', 'fiveteen', 'five'], '15 = fifteen (no “fiveteen”).'],
+        ['mc', '¿Qué número es “thirteen”?', ['13', '3', '30'], 'Thirteen = 13.'],
+        ['fill', 'Ten + ten = ___', 'twenty', '10 + 10 = 20 = twenty.'],
+        ['fill', 'Nine + nine = ___', 'eighteen', '9 + 9 = 18 = eighteen.'],
+        ['fill', 'Eleven, ___, thirteen', 'twelve', 'El que falta es 12 = twelve.'],
+        ['fill', 'Seven + seven = ___', 'fourteen', '7 + 7 = 14 = fourteen.'],
+      ],
+      sentences: [['Eleven, twelve, thirteen.', 'Once, doce, trece.'], ['Fourteen, fifteen, sixteen.', 'Catorce, quince, dieciséis.'], ['Seventeen, eighteen.', 'Diecisiete, dieciocho.'], ['Nineteen, twenty.', 'Diecinueve, veinte.'], ['Twenty, fifteen, ten.', 'Veinte, quince, diez.']],
+    },
+    {
+      title: 'Edad y teléfono', goal: 'Puedo decir mi edad y mi número de teléfono.',
+      chunks: ['How old are you?', "I'm", "What's your phone number?", 'My phone number is'],
+      words: [
+        '🎂|how old are you?|¿cuántos años tienes?|How old are you, Ana?|¿Cuántos años tienes, Ana?',
+        "🧒|years old|años (de edad)|I'm twenty years old.|Tengo veinte años.",
+        '📞|phone number|número de teléfono|My phone number is five, five, two, one.|Mi número es cinco, cinco, dos, uno.',
+        "☎️|what's your phone number?|¿cuál es tu número de teléfono?|Ana, what's your phone number?|Ana, ¿cuál es tu número de teléfono?",
+        '⭕|oh|cero (al dictar números)|Five, oh, two.|Cinco, cero, dos.',
+      ],
+      grammar: {
+        title: 'Tu edad y tu teléfono', intro: 'Ojo: en inglés la edad no se “tiene”, se “es”. “I’m twenty” es literalmente “soy veinte”.',
+        points: [
+          ['La edad', 'Puedes decir solo el número o agregar “years old”.', [["I'm twenty.", 'Tengo veinte años.'], ["I'm twenty years old.", 'Tengo veinte años.']]],
+          ['El teléfono se dice número por número', 'El 0 se puede decir “zero” u “oh”.', [['My phone number is five, five, oh, two.', 'Mi número es cinco, cinco, cero, dos.']]],
+        ],
+        tip: 'No traduzcas “tengo 20 años” palabra por palabra: en inglés siempre es “I’m twenty”.',
+      },
+      gex: [
+        ['mc', '¿Cómo dices “Tengo 15 años”?', ["I'm fifteen.", 'My fifteen.', 'Fifteen my name.'], 'La edad: I’m + número.'],
+        ['mc', 'Te preguntan “How old are you?”. Contestas:', ["I'm twenty.", 'My name is Ana.', "I'm fine."], '“How old are you?” pregunta tu edad.'],
+        ['mc', 'Quieres el teléfono de alguien.', ["What's your phone number?", 'How old are you?', 'How do you spell it?'], '¿Cuál es tu número? = What’s your phone number?'],
+        ['fill', "I'm ___ years old. (18)", 'eighteen', '18 = eighteen.'],
+        ['fill', 'My phone ___ is five, two, oh, nine.', 'number', 'Número de teléfono = phone number.'],
+        ['fill', 'How ___ are you?', 'old', '¿Cuántos años tienes? = How old are you?'],
+      ],
+      sentences: [['How old are you?', '¿Cuántos años tienes?'], ["I'm twenty years old.", 'Tengo veinte años.'], ["What's your phone number?", '¿Cuál es tu número de teléfono?'], ['My phone number is five, two, oh, nine.', 'Mi número es cinco, dos, cero, nueve.'], ["I'm fifteen.", 'Tengo quince años.']],
+    },
+  ],
+  dialogue: {
+    title: 'Nuevos amigos', setting: 'Emma y Sam se dan sus datos.',
+    lines: [
+      ['Emma', 'Hi, Sam! How old are you?', '¡Hola, Sam! ¿Cuántos años tienes?'],
+      ['Sam', "I'm nineteen. And you?", 'Tengo diecinueve. ¿Y tú?'],
+      ['Emma', "I'm eighteen.", 'Tengo dieciocho.'],
+      ['Sam', "Emma, what's your phone number?", 'Emma, ¿cuál es tu número de teléfono?'],
+      ['Emma', 'Five, five, two, oh, seven, one.', 'Cinco, cinco, dos, cero, siete, uno.'],
+      ['Sam', 'Five, five, two, oh, seven, one. Thank you!', 'Cinco, cinco, dos, cero, siete, uno. ¡Gracias!'],
+      ['Emma', 'Bye, Sam!', '¡Adiós, Sam!'],
+    ],
+    q: [['¿Cuántos años tiene Emma?', '18', '19', '17'], ['¿Cómo termina el teléfono de Emma?', '…siete, uno', '…siete, nueve', '…dos, uno']],
+  },
+  story: {
+    title: 'My name is Max',
+    text: [['Hello! My name is Max.', '¡Hola! Me llamo Max.'], ["I'm seven years old.", 'Tengo siete años.'], ['One, two, three, four, five!', '¡Uno, dos, tres, cuatro, cinco!'], ['Six, seven, eight, nine, ten!', '¡Seis, siete, ocho, nueve, diez!'], ['My phone number is five, three, oh, one.', 'Mi número es cinco, tres, cero, uno.'], ['Goodbye!', '¡Adiós!']],
+    q: [['¿Cuántos años tiene Max?', '7', '10', '17'], ['¿Hasta qué número cuenta Max?', 'Hasta 10', 'Hasta 5', 'Hasta 20']],
+  },
+  writing: { prompt: 'Escribe tu nombre, tu edad y un número de teléfono (puede ser inventado).', min: 8, starters: ['My name is…', "I'm…", 'My phone number is…'], checks: [['Dices tu edad', "i'm (\\w+teen|twenty|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d+)|years old"], ['Das un teléfono', 'phone number']], model: "My name is Laura. I'm twenty years old. My phone number is five, five, oh, two, one." },
+  pron: 'th', videos: [['yavXnrp4DVQ', 'Numbers 1 to 20 and Your Age', 'Global English learning']],
+},
+{
+  id: 'p4', emoji: '🏫', title: 'En clase', en: 'Open your book',
+  goals: ['Puedo nombrar objetos de la clase', 'Puedo entender instrucciones sencillas', 'Puedo pedir que me repitan o hablen más despacio'],
+  lessons: [
+    {
+      title: 'Objetos de la clase', goal: 'Puedo decir qué es un objeto: “It’s a book”.',
+      chunks: ["It's", "What's this?"],
+      words: [
+        "📘|book|libro|It's a book.|Es un libro.", "🖊️|pen|pluma, bolígrafo|It's a pen.|Es una pluma.", "✏️|pencil|lápiz|It's a pencil.|Es un lápiz.",
+        "📓|notebook|cuaderno|It's a notebook.|Es un cuaderno.", "🎒|bag|bolsa, mochila|It's a bag.|Es una mochila.", "🪑|chair|silla|It's a chair.|Es una silla.",
+        "🧽|eraser|borrador, goma|It's an eraser.|Es una goma.", "🗄️|desk|escritorio, pupitre|It's a desk.|Es un escritorio.",
+      ],
+      also: ['a|un, una', 'an|un, una (antes de vocal)', 'this|esto, este, esta'],
+      grammar: {
+        title: '“It’s a…” y “a” o “an”', intro: 'Para decir qué es algo usa “It’s a…” (es un…). Para preguntar: “What’s this?” (¿qué es esto?).',
+        points: [
+          ['A antes de consonante', '', [["It's a book.", 'Es un libro.'], ["It's a pen.", 'Es una pluma.']]],
+          ['An antes de sonido de vocal', 'Suena más fácil: “an eraser”, no “a eraser”.', [["It's an eraser.", 'Es una goma.']]],
+        ],
+        tip: 'En inglés “a/an” no cambia por masculino o femenino: un libro y una pluma llevan la misma “a”.',
+      },
+      gex: [
+        ['mc', "What's this? 📘", ["It's a book.", "It's a pen.", "It's a chair."], 'Libro = book.'],
+        ['mc', "What's this? ✏️", ["It's a pencil.", "It's a pen.", "It's a bag."], 'Lápiz = pencil.'],
+        ['fill', "It's ___ eraser.", 'an', 'Eraser empieza con sonido de vocal: an.'],
+        ['fill', "It's ___ notebook.", 'a', 'Notebook empieza con consonante: a.'],
+        ['mc', '¿Cuál está bien?', ["It's an eraser.", "It's a eraser.", "It's eraser."], 'Antes de vocal: an.'],
+        ['fix', "It's a eraser.", "It's an eraser.", 'Antes de sonido de vocal se usa an.'],
+        ['fix', "It's book.", "It's a book.", 'Falta “a”: It’s a book.'],
+      ],
+      sentences: [["What's this?", '¿Qué es esto?'], ["It's a pen.", 'Es una pluma.'], ["It's a notebook.", 'Es un cuaderno.'], ["It's an eraser.", 'Es una goma.'], ["It's a chair.", 'Es una silla.']],
+    },
+    {
+      title: 'Instrucciones', goal: 'Puedo entender y dar instrucciones de clase.',
+      words: [
+        '👂|listen|escucha|Listen and repeat.|Escucha y repite.', '🔁|repeat|repite|Repeat, please.|Repite, por favor.', '📖|read|lee|Read, please.|Lee, por favor.',
+        '✍️|write|escribe|Write your name.|Escribe tu nombre.', '📂|open|abre|Open your book.|Abre tu libro.', '📕|close|cierra|Close your notebook.|Cierra tu cuaderno.',
+        '🪑|sit down|siéntate|Sit down, please.|Siéntate, por favor.', '🧍|stand up|ponte de pie|Stand up, please.|Ponte de pie, por favor.',
+      ],
+      also: ['the|el, la, los, las'],
+      grammar: {
+        title: 'Dar instrucciones', intro: 'Para dar una instrucción, empieza directamente con la acción. No hace falta decir “tú”.',
+        points: [
+          ['Acción + cosa', '', [['Open your book.', 'Abre tu libro.'], ['Write your name.', 'Escribe tu nombre.']]],
+          ['Con “please” suena amable', '', [['Sit down, please.', 'Siéntate, por favor.'], ['Listen and repeat, please.', 'Escucha y repite, por favor.']]],
+        ],
+        tip: 'La misma forma sirve para tú, usted y ustedes: “Open your book” es “abre”, “abra” y “abran”.',
+      },
+      gex: [
+        ['mc', 'La maestra dice “Open your book”. ¿Qué haces?', ['Abro mi libro', 'Cierro mi libro', 'Leo mi libro'], 'Open = abre.'],
+        ['mc', '¿Cómo se dice “Siéntate, por favor”?', ['Sit down, please.', 'Stand up, please.', 'Sit up, please.'], 'Sit down = siéntate.'],
+        ['fill', '___ and repeat. (escucha)', 'listen', 'Escucha = listen.'],
+        ['fill', '___ your notebook. (abre)', 'open', 'Abre = open.'],
+        ['fill', '___ your name. (escribe)', 'write', 'Escribe = write.'],
+        ['fix', 'Your book open.', 'Open your book.', 'La acción va primero: Open your book.'],
+        ['mc', 'La maestra dice “Stand up”. ¿Qué haces?', ['Me pongo de pie', 'Me siento', 'Escucho'], 'Stand up = ponte de pie.'],
+      ],
+      sentences: [['Listen and repeat.', 'Escucha y repite.'], ['Open your book, please.', 'Abre tu libro, por favor.'], ['Close your notebook.', 'Cierra tu cuaderno.'], ['Read and write.', 'Lee y escribe.'], ['Stand up, please.', 'Ponte de pie, por favor.'], ['Sit down, please.', 'Siéntate, por favor.']],
+    },
+    {
+      title: 'Frases para pedir ayuda', goal: 'Puedo decir que no entiendo, pedir que repitan y preguntar cómo se dice algo.',
+      chunks: ["I don't understand", 'Can you repeat', 'How do you say', 'in English', 'in Spanish', 'What does', 'mean'],
+      words: [
+        "🤷|I don't understand|no entiendo|Sorry, I don't understand.|Perdón, no entiendo.",
+        '🔁|can you repeat, please?|¿puede repetir, por favor?|Sorry! Can you repeat, please?|¡Perdón! ¿Puede repetir, por favor?',
+        '🐢|slowly, please|más despacio, por favor|Slowly, please. Thank you!|Más despacio, por favor. ¡Gracias!',
+        '🇬🇧|English|inglés|How do you say “gracias” in English?|¿Cómo se dice “gracias” en inglés?',
+        '🇲🇽|Spanish|español|“Book”, in Spanish, please.|“Book”, en español, por favor.',
+        '🔤|word|palabra|What does this word mean?|¿Qué significa esta palabra?',
+      ],
+      also: ['how do you say|cómo se dice', 'what does … mean?|qué significa…'],
+      grammar: {
+        title: 'Frases salvavidas', intro: 'Estas frases te ayudan a seguir aprendiendo aunque no entiendas todo. Apréndelas enteras.',
+        points: [
+          ['Cuando no entiendes', '', [["Sorry, I don't understand.", 'Perdón, no entiendo.'], ['Can you repeat, please?', '¿Puede repetir, por favor?'], ['Slowly, please.', 'Más despacio, por favor.']]],
+          ['Para preguntar por palabras', '', [['How do you say “gracias” in English?', '¿Cómo se dice “gracias” en inglés?'], ['What does “pen” mean?', '¿Qué significa “pen”?']]],
+        ],
+        tip: 'Nadie se molesta si pides que repitan. Es mejor preguntar que quedarte con la duda.',
+      },
+      gex: [
+        ['mc', 'No entiendes algo. ¿Qué dices?', ["Sorry, I don't understand.", 'Sorry, I understand.', 'Thank you, I understand.'], 'No entiendo = I don’t understand.'],
+        ['mc', 'Te hablan muy rápido.', ['Slowly, please.', 'Stand up, please.', 'Goodbye!'], 'Más despacio = slowly.'],
+        ['mc', 'Quieres que repitan.', ['Can you repeat, please?', 'Repeat you, please?', 'You repeat, please?'], '¿Puede repetir? = Can you repeat?'],
+        ['fill', 'How do you say “gracias” in ___?', 'English', 'Inglés = English.'],
+        ['fill', 'What ___ “pen” mean?', 'does', 'What does … mean? = ¿Qué significa…?'],
+        ['fill', "Sorry, I don't ___.", 'understand', 'Entender = understand.'],
+      ],
+      sentences: [["I don't understand.", 'No entiendo.'], ['Can you repeat, please?', '¿Puede repetir, por favor?'], ['Slowly, please.', 'Más despacio, por favor.'], ['How do you say “libro” in English?', '¿Cómo se dice “libro” en inglés?'], ['What does “notebook” mean?', '¿Qué significa “notebook”?']],
+    },
+  ],
+  dialogue: {
+    title: 'La primera clase', setting: 'La maestra y Luis en clase.',
+    lines: [
+      ['Teacher', 'Good morning! Open your book, please.', '¡Buenos días! Abran su libro, por favor.'],
+      ['Luis', "Sorry, I don't understand.", 'Perdón, no entiendo.'],
+      ['Teacher', 'Open your book.', 'Abre tu libro.'],
+      ['Luis', 'Slowly, please.', 'Más despacio, por favor.'],
+      ['Teacher', 'Open… your… book.', 'Abre… tu… libro.'],
+      ['Luis', 'OK! Thank you.', '¡Ah, sí! Gracias.'],
+      ['Teacher', 'Listen and repeat: notebook.', 'Escucha y repite: notebook.'],
+      ['Luis', 'Notebook.', 'Notebook.'],
+    ],
+    q: [['¿Qué pide la maestra primero?', 'Abrir el libro', 'Cerrar el cuaderno', 'Ponerse de pie'], ['¿Qué pide Luis?', 'Que hable más despacio', 'Que le preste una pluma', 'Salir de la clase']],
+  },
+  story: {
+    title: 'My bag',
+    text: [['Good morning! My name is Ana.', '¡Buenos días! Me llamo Ana.'], ["What's this? It's my bag.", '¿Qué es esto? Es mi mochila.'], ["It's a book. It's a pen.", 'Es un libro. Es una pluma.'], ["It's a notebook and an eraser.", 'Es un cuaderno y una goma.'], ['Open your book, please.', 'Abran su libro, por favor.'], ['Listen and repeat!', '¡Escuchen y repitan!']],
+    q: [['¿De quién es la mochila?', 'De Ana', 'De la maestra', 'De Luis'], ['¿Qué NO hay en la mochila?', 'Una silla', 'Un libro', 'Una goma']],
+  },
+  writing: { prompt: 'Escribe dos instrucciones de clase y una frase para pedir ayuda.', min: 6, starters: ['Open your…', 'Listen and…', "I don't understand."], checks: [['Das una instrucción', 'open|close|listen|read|write|repeat|sit down|stand up'], ['Pides ayuda', "don't understand|repeat|slowly|how do you say|what does"]], model: "Open your book. Listen and repeat. Sorry, I don't understand. Slowly, please." },
+  pron: 'sc', videos: [],
+},
+{
+  id: 'p5', emoji: '🎨', title: 'Colores y cosas', en: "It's a red pen",
+  goals: ['Puedo decir de qué color es algo', 'Puedo describir objetos: grande, pequeño, nuevo, viejo', 'Puedo hablar de varias cosas (plurales)'],
+  lessons: [
+    {
+      title: 'Los colores', goal: 'Puedo decir de qué color es algo.',
+      chunks: ['What color is it?'],
+      words: [
+        "🔴|red|rojo|It's red.|Es rojo.", "🔵|blue|azul|It's blue.|Es azul.", "🟢|green|verde|It's green.|Es verde.", "🟡|yellow|amarillo|It's yellow.|Es amarillo.",
+        "⚫|black|negro|It's black.|Es negro.", "⚪|white|blanco|It's white.|Es blanco.", "🟠|orange|naranja (color)|It's orange.|Es naranja.", "🩷|pink|rosa|It's pink.|Es rosa.",
+      ],
+      also: ['color|color'],
+      grammar: {
+        title: 'Decir el color', intro: 'Para preguntar el color: “What color is it?”. Para contestar: “It’s red”.',
+        points: [['Pregunta y respuesta', '', [['What color is it?', '¿De qué color es?'], ["It's blue.", 'Es azul.'], ["It's red and white.", 'Es rojo con blanco.']]]],
+        tip: 'Los colores en inglés no cambian: “red” sirve para rojo, roja, rojos y rojas.',
+      },
+      gex: [
+        ['mc', '🍌 What color is it?', ["It's yellow.", "It's blue.", "It's black."], 'El plátano es amarillo: yellow.'],
+        ['mc', '🐸 What color is it?', ["It's green.", "It's pink.", "It's white."], 'La rana es verde: green.'],
+        ['mc', '¿Cómo se dice “negro”?', ['black', 'blue', 'white'], 'Negro = black.'],
+        ['fill', "It's ___. (🔴)", 'red', 'Rojo = red.'],
+        ['fill', "It's ___. (🔵)", 'blue', 'Azul = blue.'],
+        ['fill', 'What ___ is it?', 'color', '¿De qué color? = What color?'],
+      ],
+      sentences: [['What color is it?', '¿De qué color es?'], ["It's blue.", 'Es azul.'], ["It's red and white.", 'Es rojo con blanco.'], ["It's green.", 'Es verde.'], ["It's black and yellow.", 'Es negro con amarillo.']],
+    },
+    {
+      title: 'Grande, pequeño, nuevo, viejo', goal: 'Puedo describir un objeto con su tamaño, color o edad.',
+      words: [
+        "🐘|big|grande|It's a big bag.|Es una bolsa grande.", "🐭|small|pequeño, chico|It's a small book.|Es un libro pequeño.",
+        "✨|new|nuevo|It's a new pen.|Es una pluma nueva.", "🏚️|old|viejo|It's an old chair.|Es una silla vieja.",
+        "😍|beautiful|bonito, hermoso|It's a beautiful notebook.|Es un cuaderno bonito.", "😀|nice|bonito, agradable|It's a nice bag.|Es una bolsa bonita.",
+      ],
+      grammar: {
+        title: 'El adjetivo va antes', intro: 'En español decimos “una pluma roja”. En inglés el adjetivo va antes de la cosa: “a red pen”.',
+        table: [['Español', 'Inglés'], ['una pluma roja', 'a red pen'], ['un libro viejo', 'an old book'], ['una bolsa grande y negra', 'a big black bag']],
+        points: [
+          ['Adjetivo + cosa', '', [["It's a red pen.", 'Es una pluma roja.'], ["It's a small bag.", 'Es una bolsa pequeña.']]],
+          ['“An” si el adjetivo empieza con vocal', '', [["It's an old book.", 'Es un libro viejo.']]],
+        ],
+        tip: 'El adjetivo nunca lleva plural: “two red pens”, nunca “two reds pens”.',
+      },
+      gex: [
+        ['mc', '¿Cómo se dice “una mochila grande”?', ['a big bag', 'a bag big', 'big a bag'], 'El adjetivo va antes: a big bag.'],
+        ['fill', "It's ___ old book.", 'an', 'Old empieza con vocal: an old book.'],
+        ['fill', "It's a ___ pen. (nueva)", 'new', 'Nuevo = new.'],
+        ['fix', "It's a pen red.", "It's a red pen.", 'El color va antes: a red pen.'],
+        ['fix', "It's a chair old.", "It's an old chair.", 'El adjetivo va antes, y con old se usa an.'],
+        ['mc', '¿Cuál es lo contrario de “big”?', ['small', 'new', 'nice'], 'Big = grande; small = pequeño.'],
+        ['mc', '¿Cuál es lo contrario de “new”?', ['old', 'big', 'beautiful'], 'New = nuevo; old = viejo.'],
+      ],
+      sentences: [["It's a big bag.", 'Es una mochila grande.'], ["It's an old book.", 'Es un libro viejo.'], ["It's a small red pen.", 'Es una pluma roja pequeña.'], ["It's a new notebook.", 'Es un cuaderno nuevo.'], ["It's a beautiful white chair.", 'Es una silla blanca bonita.']],
+    },
+    {
+      title: 'Uno, dos, muchos', goal: 'Puedo hablar de varias cosas usando el plural.',
+      tags: ['plural'],
+      words: [
+        "📱|phone|teléfono, celular|It's a new phone.|Es un celular nuevo.", "🔑|key|llave|Two keys.|Dos llaves.", "☕|cup|taza|Three cups.|Tres tazas.",
+        "🍼|bottle|botella|It's a small bottle.|Es una botella pequeña.", "📦|box|caja|Two big boxes.|Dos cajas grandes.", "⌚|watch|reloj (de pulsera)|Two new watches.|Dos relojes nuevos.",
+      ],
+      grammar: {
+        title: 'El plural', intro: 'Para hablar de dos o más cosas, casi siempre se agrega -s.',
+        table: [['Uno', 'Varios', 'Regla'], ['a pen', 'two pens', '+ s'], ['a key', 'three keys', '+ s'], ['a box', 'two boxes', 'termina en x, s, ch, sh: + es'], ['a watch', 'four watches', '+ es']],
+        points: [['Número + adjetivo + cosas', 'El adjetivo no cambia.', [['Two red pens.', 'Dos plumas rojas.'], ['Three big boxes.', 'Tres cajas grandes.']]]],
+        tip: 'La -es de boxes y watches se pronuncia como una sílaba más: “box-es”, “watch-es”.',
+      },
+      gex: [
+        ['fill', 'one key, two ___', 'keys', 'Plural normal: + s.'],
+        ['fill', 'one box, two ___', 'boxes', 'Box termina en x: + es.'],
+        ['fill', 'one watch, three ___', 'watches', 'Watch termina en ch: + es.'],
+        ['mc', 'one phone, two…', ['phones', 'phone', 'phonees'], 'Plural normal: phones.'],
+        ['fix', 'Two pen.', 'Two pens.', 'Con dos o más, la cosa lleva -s.'],
+        ['mc', '¿Cómo se dice “tres llaves grandes”?', ['three big keys', 'three keys big', 'three bigs keys'], 'Número + adjetivo + cosas; el adjetivo no cambia.'],
+      ],
+      sentences: [['Two keys.', 'Dos llaves.'], ['Three big boxes.', 'Tres cajas grandes.'], ['Four blue cups.', 'Cuatro tazas azules.'], ['Two old phones.', 'Dos celulares viejos.'], ["It's a white bottle.", 'Es una botella blanca.']],
+    },
+  ],
+  dialogue: {
+    title: 'En la tienda', setting: 'Emma compra mochilas.',
+    lines: [
+      ['Seller', 'Good afternoon!', '¡Buenas tardes!'],
+      ['Emma', "Hello! What's this?", '¡Hola! ¿Qué es esto?'],
+      ['Seller', "It's a bag. It's a new bag.", 'Es una mochila. Es una mochila nueva.'],
+      ['Emma', "It's a nice bag! Two bags, please.", '¡Es una mochila bonita! Dos mochilas, por favor.'],
+      ['Seller', 'What color?', '¿De qué color?'],
+      ['Emma', 'A red bag and a black bag.', 'Una mochila roja y una negra.'],
+      ['Seller', 'OK! Two bags.', '¡Muy bien! Dos mochilas.'],
+      ['Emma', 'Thank you!', '¡Gracias!'],
+    ],
+    q: [['¿Cuántas mochilas pide Emma?', 'Dos', 'Una', 'Tres'], ['¿De qué colores?', 'Roja y negra', 'Azul y blanca', 'Roja y verde']],
+  },
+  story: {
+    title: "Sam's bag",
+    text: [['Hello! My name is Sam.', '¡Hola! Me llamo Sam.'], ["It's my bag. It's a big blue bag.", 'Es mi mochila. Es una mochila grande y azul.'], ['A book, two pens and a notebook.', 'Un libro, dos plumas y un cuaderno.'], ['A phone and three keys.', 'Un celular y tres llaves.'], ['A small bottle and an old watch.', 'Una botella pequeña y un reloj viejo.'], ["It's a nice bag!", '¡Es una mochila bonita!']],
+    q: [['¿De qué color es la mochila?', 'Azul', 'Roja', 'Negra'], ['¿Cuántas llaves hay?', 'Tres', 'Dos', 'Una']],
+  },
+  writing: { prompt: 'Describe tu mochila o tu escritorio: qué cosas hay, de qué color y cuántas.', min: 10, starters: ["It's my…", "It's a…", 'Two…'], checks: [['Usas un color', 'red|blue|green|yellow|black|white|orange|pink'], ['Usas un plural', 'pens|keys|books|cups|bottles|boxes|phones|pencils|notebooks|bags|chairs|watches|erasers']], model: "It's my bag. It's a big black bag. A book, two pens and a blue notebook. Three keys and a new phone." },
+  pron: 'bv', videos: [['cMi_1uA3RBc', 'Basic English Colors', "Turner's Tutoring"]],
+},
+{
+  id: 'p6', emoji: '🧑‍🤝‍🧑', title: 'Personas', en: 'She is my friend',
+  goals: ['Puedo usar yo, tú, él, ella, nosotros y ellos con el verbo “to be”', 'Puedo decir la profesión de alguien', 'Puedo decir cómo me siento'],
+  lessons: [
+    {
+      title: 'Yo, tú, él, ella', goal: 'Puedo decir quién es quién con “I am, you are, he is…”.',
+      tags: ['be'],
+      words: [
+        '🙋|I|yo|I am Ana.|Yo soy Ana.', '👉|you|tú, usted, ustedes|You are Sam.|Tú eres Sam.', '👨|he|él|He is Luis.|Él es Luis.',
+        '👩|she|ella|She is Emma.|Ella es Emma.', "📦|it|eso (cosa o animal)|It is a box.|Es una caja.", '👫|we|nosotros, nosotras|We are fine.|Estamos bien.',
+        '👥|they|ellos, ellas|They are fine, thanks.|Están bien, gracias.',
+      ],
+      also: ['am|soy, estoy', 'is|es, está', 'are|eres, es, somos, son, están'],
+      grammar: {
+        title: 'El verbo “to be”: ser y estar', intro: 'En inglés “ser” y “estar” son un solo verbo: to be. Cambia según la persona: am, is, are.',
+        table: [['Persona', 'Completo', 'Forma corta'], ['yo', 'I am', "I'm"], ['tú / usted / ustedes', 'you are', "you're"], ['él', 'he is', "he's"], ['ella', 'she is', "she's"], ['eso', 'it is', "it's"], ['nosotros', 'we are', "we're"], ['ellos / ellas', 'they are', "they're"]],
+        points: [
+          ['La persona siempre se dice', 'En español dices “soy Ana”. En inglés no puedes quitar el “I”.', [['I am Ana.', 'Soy Ana.'], ['She is Emma.', 'Es Emma.']]],
+          ['Al hablar se usa la forma corta', '', [["I'm Ana.", 'Soy Ana.'], ["They're fine.", 'Están bien.']]],
+        ],
+        tip: '“I” (yo) siempre se escribe con mayúscula, aunque esté a media frase.',
+      },
+      gex: [
+        ['mc', 'I ___ Ana.', ['am', 'is', 'are'], 'Con I siempre: am.'],
+        ['mc', 'She ___ Emma.', ['is', 'am', 'are'], 'Con he, she, it: is.'],
+        ['mc', 'They ___ fine.', ['are', 'is', 'am'], 'Con you, we, they: are.'],
+        ['fill', 'We ___ fine, thanks.', 'are', 'We va con are.'],
+        ['fill', 'He ___ Luis.', 'is', 'He va con is.'],
+        ['mc', '¿Cuál es la forma corta de “I am”?', ["I'm", "Im'", "I's"], 'I am = I’m.'],
+        ['fix', 'Is Sam.', "He is Sam.|He's Sam.", 'Falta la persona: He is Sam.'],
+        ['fix', 'I is fine.', "I am fine.|I'm fine.", 'Con I se usa am.'],
+      ],
+      sentences: [['I am Ana.', 'Yo soy Ana.'], ['He is Luis.', 'Él es Luis.'], ['She is Emma.', 'Ella es Emma.'], ['We are fine.', 'Estamos bien.'], ['They are fine, thanks.', 'Están bien, gracias.'], ['You are Sam.', 'Tú eres Sam.']],
+    },
+    {
+      title: 'Personas y profesiones', goal: 'Puedo decir quién es alguien y a qué se dedica.',
+      words: [
+        '👨|man|hombre|He is a nice man.|Es un hombre agradable.', '👩|woman|mujer|She is a beautiful woman.|Es una mujer hermosa.',
+        '🧑‍🤝‍🧑|friend|amigo, amiga|Ana is my friend.|Ana es mi amiga.', '🧑‍🏫|teacher|maestro, maestra|She is a teacher.|Ella es maestra.',
+        '🧑‍🎓|student|estudiante|I am a student.|Soy estudiante.', '🩺|doctor|doctor, doctora|He is a doctor.|Él es doctor.',
+        '👷|engineer|ingeniero, ingeniera|She is an engineer.|Ella es ingeniera.', '🧑‍⚕️|nurse|enfermero, enfermera|He is a nurse.|Él es enfermero.',
+      ],
+      grammar: {
+        title: 'Profesiones con “a” o “an”', intro: 'En español dices “es doctora”. En inglés la profesión lleva “a” o “an”: “She is a doctor”.',
+        points: [
+          ['Uno: a / an + profesión', '', [['She is a teacher.', 'Ella es maestra.'], ['He is an engineer.', 'Él es ingeniero.']]],
+          ['Varios: sin a, con -s', '', [['We are friends.', 'Somos amigos.'], ['They are students.', 'Ellos son estudiantes.']]],
+        ],
+        tip: 'Nunca digas “She is doctor”: falta el “a”.',
+      },
+      gex: [
+        ['mc', 'She is ___ doctor.', ['a', 'an', 'the'], 'Doctor empieza con consonante: a.'],
+        ['fill', 'He is ___ engineer.', 'an', 'Engineer empieza con vocal: an.'],
+        ['fix', 'She is doctor.', "She is a doctor.|She's a doctor.", 'La profesión lleva a: a doctor.'],
+        ['mc', '¿Cómo se dice “Somos amigos”?', ['We are friends.', 'We are friend.', 'We is friends.'], 'We + are, y friends en plural.'],
+        ['fill', 'They are ___. (estudiantes)', 'students', 'Varios estudiantes: students.'],
+        ['mc', '¿Quién trabaja en una escuela?', ['a teacher', 'a nurse', 'an engineer'], 'Teacher = maestro.'],
+      ],
+      sentences: [['She is a doctor.', 'Ella es doctora.'], ['He is an engineer.', 'Él es ingeniero.'], ['We are friends.', 'Somos amigos.'], ['I am a student.', 'Soy estudiante.'], ['Ana is my friend.', 'Ana es mi amiga.'], ['They are nurses.', 'Ellos son enfermeros.']],
+    },
+    {
+      title: '¿Cómo te sientes?', goal: 'Puedo decir cómo me siento yo y cómo se sienten otros.',
+      words: [
+        "😀|happy|feliz, contento|I'm happy.|Estoy feliz.", "😢|sad|triste|She's sad.|Ella está triste.", "😴|tired|cansado|I'm tired.|Estoy cansado.",
+        "🍽️|hungry|con hambre|We're hungry.|Tenemos hambre.", "🥤|thirsty|con sed|He's thirsty.|Él tiene sed.", "📅|busy|ocupado|They're busy.|Están ocupados.",
+        "🥶|cold|con frío / frío|I'm cold.|Tengo frío.", "🥵|hot|con calor / caliente|You're hot.|Tienes calor.",
+      ],
+      grammar: {
+        title: 'Hambre, sed, frío y calor van con “to be”', intro: 'En español “tengo hambre”. En inglés se dice “estoy hambriento”: I’m hungry. Nunca uses “have” aquí.',
+        table: [['Español', 'Inglés'], ['Tengo hambre', "I'm hungry"], ['Tengo sed', "I'm thirsty"], ['Tengo frío', "I'm cold"], ['Tengo calor', "I'm hot"]],
+        points: [['Persona + to be + cómo se siente', '', [["She's tired.", 'Ella está cansada.'], ["We're happy.", 'Estamos felices.']]]],
+        tip: 'Estos adjetivos tampoco cambian: “They’re tired” sirve para cansados y cansadas.',
+      },
+      gex: [
+        ['mc', '¿Cómo se dice “Tengo hambre”?', ["I'm hungry.", "I'm thirsty.", "I'm cold."], 'Hambre = hungry, con to be.'],
+        ['mc', 'They ___ happy.', ['are', 'is', 'am'], 'They va con are.'],
+        ['fill', "She's ___. (cansada)", 'tired', 'Cansado = tired.'],
+        ['fill', 'We ___ busy.', 'are', 'We va con are.'],
+        ['fix', 'He tired.', "He is tired.|He's tired.", 'Falta el verbo: He is tired.'],
+        ['mc', '¿Cuál es la forma corta de “they are”?', ["they're", "we're", "you're"], 'They are = they’re.'],
+        ['mc', '¿Cómo se dice “Tengo frío”?', ["I'm cold.", "I'm hot.", "I'm busy."], 'Frío = cold.'],
+      ],
+      sentences: [["I'm tired.", 'Estoy cansado.'], ["She's happy.", 'Ella está feliz.'], ["We're hungry.", 'Tenemos hambre.'], ["They're busy.", 'Están ocupados.'], ["He's cold.", 'Él tiene frío.'], ["You're sad.", 'Estás triste.']],
+    },
+  ],
+  dialogue: {
+    title: 'Te presento a Emma', setting: 'Ana presenta a su amiga Emma a Luis.',
+    lines: [
+      ['Ana', 'Hi, Luis! How are you?', '¡Hola, Luis! ¿Cómo estás?'],
+      ['Luis', "I'm tired. And you?", 'Estoy cansado. ¿Y tú?'],
+      ['Ana', "I'm happy! This is Emma. She's my friend.", '¡Estoy feliz! Ella es Emma. Es mi amiga.'],
+      ['Emma', 'Hi, Luis! Nice to meet you.', '¡Hola, Luis! Mucho gusto.'],
+      ['Luis', 'Nice to meet you, Emma.', 'Mucho gusto, Emma.'],
+      ['Emma', "I'm a nurse. And you?", 'Soy enfermera. ¿Y tú?'],
+      ['Luis', "I'm a student. Ana and I are students.", 'Soy estudiante. Ana y yo somos estudiantes.'],
+      ['Ana', "We're hungry! Goodbye, Emma!", '¡Tenemos hambre! ¡Adiós, Emma!'],
+    ],
+    q: [['¿Cómo está Luis?', 'Cansado', 'Feliz', 'Triste'], ['¿Qué es Emma?', 'Enfermera', 'Doctora', 'Estudiante']],
+  },
+  story: {
+    title: 'My friends',
+    text: [["My name is Sam. I'm a student.", 'Me llamo Sam. Soy estudiante.'], ['Ana is my friend. She is a doctor.', 'Ana es mi amiga. Es doctora.'], ['Luis is my friend. He is an engineer.', 'Luis es mi amigo. Es ingeniero.'], ['Emma and Max are students.', 'Emma y Max son estudiantes.'], ["We're happy.", 'Estamos felices.'], ['We are friends!', '¡Somos amigos!']],
+    q: [['¿Qué es Luis?', 'Ingeniero', 'Doctor', 'Estudiante'], ['¿Quiénes son estudiantes?', 'Emma, Max y Sam', 'Ana y Luis', 'Solo Sam']],
+  },
+  writing: { prompt: 'Presenta a dos personas: di cómo se llaman, a qué se dedican y cómo están.', min: 12, starters: ['This is…', 'He is…', 'She is…'], checks: [['Usas he o she', '\\b(he|she)\\b'], ['Dices una profesión', 'teacher|student|doctor|engineer|nurse'], ['Dices cómo está', 'happy|sad|tired|hungry|thirsty|busy|cold|hot|fine']], model: 'This is Ana. She is a doctor. She is happy. This is Luis. He is a student. He is tired.' },
+  pron: 'h', videos: [],
+},
+];
