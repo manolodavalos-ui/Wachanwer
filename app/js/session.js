@@ -212,7 +212,12 @@ export const reviewCard = (w) => ({ section: 'Repaso', screen(root, { next, foot
     foot.querySelectorAll('button').forEach((z, g) => { z.onclick = () => { grade(w.id, g); skill('vocab', g > 0); if (g === 0) logError(`w:${w.id}`); xp(3); next(); }; });
   });
 } });
-export const grammarHtml = (g) => `<h2>${esc(g.title)}</h2><p class="lead">${esc(g.intro)}</p><div class="tbl-wrap"><table class="tbl"><thead><tr>${g.table[0].map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${g.points.map(([h, p, ex]) => `<section class="pt"><h3>${esc(h)}</h3>${p ? `<p>${esc(p)}</p>` : ''}${ex.map(([en, es]) => `<div class="ex-line">${audioBtn(en)}<div><span lang="en">${esc(en)}</span><small>${esc(es)}</small></div></div>`).join('')}</section>`).join('')}<aside class="tip"><b>Ojo:</b> ${esc(g.tip)}</aside>`;
+export const grammarHtml = (g) => `<h2>${esc(g.title)}</h2><p class="lead">${esc(g.intro)}</p>${g.table ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${g.table[0].map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${g.points.map(([h, p, ex]) => `<section class="pt"><h3>${esc(h)}</h3>${p ? `<p>${esc(p)}</p>` : ''}${ex.map(([en, es]) => `<div class="ex-line">${audioBtn(en)}<div><span lang="en">${esc(en)}</span><small>${esc(es)}</small></div></div>`).join('')}</section>`).join('')}<aside class="tip"><b>Ojo:</b> ${esc(g.tip)}</aside>`;
+// Portada de la lección: qué vas a poder hacer al terminar.
+export const lessonIntro = (l) => ({ section: l.unit.label, screen(root, { next, foot }) {
+  root.innerHTML = `<div class="intro-l"><div class="emo" aria-hidden="true">${l.unit.emoji}</div><p class="ask">Lección ${l.i + 1} de ${l.unit.lessons.length} · ${esc(l.unit.title)}</p><h2>${esc(l.title)}</h2><p class="lead">🎯 ${esc(l.goal)}</p><p class="muted">${l.words.length} palabras nuevas, una explicación corta y práctica.${l.n ? ' Primero, un repaso rápido de lo anterior.' : ''}</p></div>`;
+  go(foot, 'Empezar', next);
+} });
 export const grammarScreen = (g) => ({ screen(root, { next, foot }) { root.classList.add('reading'); root.innerHTML = grammarHtml(g); go(foot, 'Entendido, a practicar', next); } });
 
 export const dialogueScreen = (d) => ({ screen(root, { next, foot }) {

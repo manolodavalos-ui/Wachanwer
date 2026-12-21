@@ -1,12 +1,12 @@
 // Guarda la app completa para usarla sin internet.
 // Al publicar cambios, sube el número de VERSION: los equipos mostrarán "Hay una versión nueva".
-const VERSION = 'wachanwer-6';
+const VERSION = 'wachanwer-7';
 // Las grabaciones van en su propio caché: se guardan al oírlas o al descargarlas en segundo plano.
 const AUDIO = 'wachanwer-voz-1';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/core.js', 'js/session.js', 'js/speech.js', 'js/audiokey.js', 'audio/lista.js',
-  'data/units1.js', 'data/units2.js', 'data/extra.js', 'data/glossary.js',
+  'data/pre.js', 'data/a1a.js', 'data/a1b.js', 'data/extra.js', 'data/glossary.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/mask-512.png', 'icons/apple-180.png',
 ];
 self.addEventListener('install', (e) => {
