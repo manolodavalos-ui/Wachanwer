@@ -1,6 +1,6 @@
 // Guarda la app completa para usarla sin internet.
-// Al publicar cambios, sube el número de VERSION: los equipos mostrarán "Hay una versión nueva".
-const VERSION = 'wachanwer-7';
+// Al publicar cambios, sube el número de VERSION (y APP_VERSION en js/core.js): los equipos mostrarán "Hay una versión nueva".
+const VERSION = 'wachanwer-8';
 // Las grabaciones van en su propio caché: se guardan al oírlas o al descargarlas en segundo plano.
 const AUDIO = 'wachanwer-voz-1';
 const FILES = [

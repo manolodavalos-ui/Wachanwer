@@ -127,3 +127,10 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .intro-l { text-align: center; padding-top: 12px; }
 .intro-l .emo { font-size: 56px; }
 .intro-l .lead { font-size: 1.1rem; }
+
+/* Versión y botón de actualizar */
+.top-r { display: flex; align-items: center; gap: 4px; flex: none; }
+.ver { min-height: 36px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--soft); font-size: .82rem; padding: 4px 12px; white-space: nowrap; }
+.ver b { color: var(--ink); } .ver:disabled { opacity: .7; }
+.ver-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.ver-box .ver { min-height: 44px; font-size: .9rem; }

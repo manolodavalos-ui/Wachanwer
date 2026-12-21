@@ -72,6 +72,7 @@ C.reset(); C.S.start = C.unitItems(C.unit('u3'))[0].i; assert.ok(C.isDone('u2c')
 // el service worker debe guardar todos los archivos
 if (existsSync(new URL('../app/sw.js', import.meta.url))) {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');
+  check(sw.includes(`'wachanwer-${C.APP_VERSION}'`), `sw.js debe usar la versión ${C.APP_VERSION} de core.js`);
   for (const d of ['js', 'css', 'data', 'icons']) for (const f of readdirSync(new URL(`../app/${d}`, import.meta.url))) check(sw.includes(`${d}/${f}`), `sw.js no incluye ${d}/${f}`);
 }
 // cada palabra, ejemplo y frase del curso debe tener su grabación

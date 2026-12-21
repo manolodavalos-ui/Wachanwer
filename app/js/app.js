@@ -93,7 +93,7 @@ const PAGES = {
     const h = new Date().getHours(), [en, es] = h < 12 ? ['Good morning', 'Buenos días'] : h < 19 ? ['Good afternoon', 'Buenas tardes'] : ['Good evening', 'Buenas noches'];
     // La palabra de hoy sale de lo ya estudiado (o de la primera lección si aún no hay nada).
     const all = C.learned().flatMap((l) => l.words), pool = all.length ? all : C.LESSONS[0].words, w = pool[Math.floor(Date.now() / 86400000) % pool.length];
-    view.innerHTML = `<header class="page-head hello"><div><h1 lang="en">${en}${C.S.settings.name ? ', ' + esc(C.S.settings.name) : ''}!</h1><p>${es}</p></div><a class="icon-btn" href="#/ajustes" aria-label="Ajustes">⚙️</a></header>
+    view.innerHTML = `<header class="page-head hello"><div><h1 lang="en">${en}${C.S.settings.name ? ', ' + esc(C.S.settings.name) : ''}!</h1><p>${es}</p></div><div class="top-r">${verBtn()}<a class="icon-btn" href="#/ajustes" aria-label="Ajustes">⚙️</a></div></header>
     <section class="today"><div class="today-l"><h2>${nx ? `${esc(nx.u.label)}: ${esc(nx.u.title)}` : 'Terminaste el curso'}</h2><p>${nx ? `Hoy: ${esc(nx.kind === 'lesson' ? `lección “${nx.title}”` : nx.title.toLowerCase())}${due ? `, más ${Math.min(due, 12)} ${due === 1 ? 'tarjeta' : 'tarjetas'} de repaso` : ''}.` : 'Sigue practicando para no olvidar.'} Unos 15 minutos.</p><button class="btn btn-sun" id="go">Empezar sesión de hoy</button></div>
     <div class="ring" style="--p:${pct}" role="img" aria-label="${x} de ${goal} puntos de hoy"><div><b>${x}</b><span>de ${goal}</span></div></div></section>
     <div class="facts"><div><b>🔥 ${st}</b><span>${st === 1 ? 'día seguido' : 'días seguidos'}</span></div><div><b>🗂️ ${due}</b><span>por repasar</span></div><div><b>📓 ${errs}</b><span>errores por corregir</span></div></div>
@@ -254,7 +254,7 @@ const PAGES = {
   },
   ajustes() {
     const s = C.S.settings, vs = V.englishVoices();
-    view.innerHTML = head('Ajustes', '', '#/hoy') + `<div id="install"></div><div class="form">
+    view.innerHTML = head('Ajustes', '', '#/hoy') + `<div class="ver-box"><div><b>Versión ${C.APP_VERSION}</b><small>Busca e instala la versión más reciente.</small></div>${verBtn('Actualizar ya')}</div><div id="install"></div><div class="form">
     <label class="lab">Tu nombre<input class="field" id="f-name" maxlength="24" value="${esc(s.name)}"></label>
     <label class="lab">Meta diaria<select class="field" id="f-goal">${[[80, '80 puntos, unos 10 min'], [150, '150 puntos, unos 15 min'], [250, '250 puntos, unos 25 min']].map(([v, t]) => `<option value="${v}" ${v === s.goal ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="lab">Voz en inglés<select class="field" id="f-voice"><option value="">Automática${vs[0] ? ` (${esc(vs[0].name)})` : ''}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
@@ -391,10 +391,30 @@ C.load(); theme();
 window.addEventListener('hashchange', route);
 route();
 
+// Botón de versión: muestra la versión en uso y, al tocarlo, busca e instala la más reciente.
+let swReg = null, updating = false;
+function verBtn(label = 'Actualizar') { return `<button class="ver" data-upd aria-label="Versión ${C.APP_VERSION}. ${label}"><b>v${C.APP_VERSION}</b> ↻ ${label}</button>`; }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-upd]'); if (b) updateNow(b); });
+async function updateNow(btn) {
+  if (updating) return;
+  if (!swReg) { location.reload(); return; }
+  if (swReg.waiting) { swReg.waiting.postMessage('activar'); return; }
+  if (!navigator.onLine) { toast('Sin internet. Conéctate para buscar la versión nueva.'); return; }
+  updating = true; const old = btn.innerHTML; btn.disabled = true; btn.textContent = 'Buscando…';
+  const undo = (msg) => { updating = false; btn.disabled = false; btn.innerHTML = old; if (msg) toast(msg); };
+  try { await swReg.update(); } catch { undo('No se pudo revisar. Intenta de nuevo en un momento.'); return; }
+  const w = swReg.installing || swReg.waiting;
+  if (!w) { undo(`Ya tienes la versión más reciente (v${C.APP_VERSION}).`); return; }
+  btn.textContent = 'Descargando…';
+  const go = () => { if (w.state === 'installed') w.postMessage('activar'); else if (w.state === 'redundant') undo('No se pudo descargar. Intenta de nuevo.'); };
+  w.addEventListener('statechange', go); go();
+}
+
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; let reloading = false;
   navigator.serviceWorker.register('sw.js').then((r) => {
-    const ask = (w) => toast('Hay una versión nueva.', 'Actualizar', () => w.postMessage('activar'));
+    swReg = r;
+    const ask = (w) => { if (!updating) toast('Hay una versión nueva.', 'Actualizar', () => w.postMessage('activar')); };
     if (r.waiting && had) ask(r.waiting);
     r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w); }); });
   }).catch(() => {});
