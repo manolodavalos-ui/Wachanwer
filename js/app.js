@@ -220,7 +220,7 @@ const PAGES = {
     <label class="lab">Tu nombre<input class="field" id="f-name" maxlength="24" value="${esc(s.name)}"></label>
     <label class="lab">Meta diaria<select class="field" id="f-goal">${[[80, '80 puntos, unos 10 min'], [150, '150 puntos, unos 15 min'], [250, '250 puntos, unos 25 min']].map(([v, t]) => `<option value="${v}" ${v === s.goal ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="lab">Voz en inglés<select class="field" id="f-voice"><option value="">Automática${vs[0] ? ` (${esc(vs[0].name)})` : ''}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
-    ${vs.length ? '' : '<p class="tip">No encontré voces en inglés. En Windows: Configuración, Hora e idioma, Voz, Agregar voces. En Android instala “Servicios de voz de Google”. Luego vuelve a abrir la app.</p>'}
+    <p class="tip">Las frases del curso vienen grabadas. Esta voz solo se usa para lo que no tiene grabación.</p>
     <label class="lab">Velocidad de la voz: <output id="o">${s.rate}</output><input type="range" id="f-rate" min="0.6" max="1.2" step="0.05" value="${s.rate}"></label>
     <button class="btn btn-soft" id="test">Probar la voz</button>
     <button class="btn btn-ghost" id="diag">Diagnóstico de voz</button><pre class="diag" id="diag-out" hidden></pre>
@@ -360,5 +360,7 @@ if ('serviceWorker' in navigator) {
     if (r.waiting && had) ask(r.waiting);
     r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w); }); });
   }).catch(() => {});
+  // Cuando la app ya funciona sin internet, baja las grabaciones de voz que falten.
+  navigator.serviceWorker.ready.then(() => setTimeout(() => V.preloadAudio().catch(() => {}), 4000));
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
 }
