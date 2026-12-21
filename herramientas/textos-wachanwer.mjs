@@ -14,6 +14,7 @@ for (const u of C.UNITS) {
   const names = [...new Set(u.dialogue.lines.map((l) => l[0]))];
   u.dialogue.lines.forEach(([who, en]) => add(en, names.indexOf(who) ? 'b' : 'a'));
   u.story.text.forEach(([en]) => { add(en); words(en); });
+  if (u.writing?.model) add(u.writing.model);
 }
 for (const s of SCENARIOS) for (const n of Object.values(s.nodes)) { add(n.en, 'b'); (n.o || []).forEach((o) => add(o[0])); }
 for (const p of Object.values(PRON)) { (p.pairs || []).forEach((r) => { add(r[0]); add(r[2]); }); (p.phrases || []).forEach(([en]) => add(en)); }

@@ -62,6 +62,7 @@ if (existsSync(new URL('../app/sw.js', import.meta.url))) {
   const LISTA = (await import('../app/audio/lista.js')).default;
   const has = (t, v = 'a') => LISTA.has(`${v}-${audioHash(t)}`);
   for (const w of Object.values(C.WORDS)) { check(has(w.en), `sin audio: ${w.en}`); check(has(w.exEn), `sin audio: ${w.exEn}`); }
+  for (const u of C.UNITS) if (u.writing?.model) check(has(u.writing.model), `sin audio: ${u.writing.model}`);
   for (const u of C.UNITS) for (const [en] of u.sentences) { check(has(en), `sin audio: ${en}`); check(LISTA.has(`as-${audioHash(en)}`), `sin audio lento: ${en}`); }
   for (const n of LISTA) check(existsSync(new URL(`../app/audio/${n}.mp3`, import.meta.url)), `falta el archivo ${n}.mp3`);
 }

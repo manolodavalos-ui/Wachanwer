@@ -66,9 +66,9 @@ export function speak(text, { rate = S.settings.rate, role = 0 } = {}) {
   const main = voices.find((v) => v.voiceURI === S.settings.voice) || voices[0];
   const second = voices.find((v) => v !== main && v.lang === main?.lang) || main;
   const v = role ? second : main;
-  const clip = findClip(text, role ? ['b', 'a'] : ['a'], rate);
+  const clips = findClips(text, role ? ['b', 'a'] : ['a'], rate);
   return (async () => {
-    if (clip) { const r = await playClip(clip, me); if (r !== null || me !== run) return !!r; }
+    if (clips) { const r = await playClips(clips, me); if (r !== null || me !== run) return !!r; }
     return new Promise((done) => utter(text, v, 'en-US', rate, role && second === main ? 0.75 : 1, me, done));
   })();
 }
@@ -89,6 +89,20 @@ function findClip(text, voices, rate) {
     if (n) return [n, rate];
   }
   return null;
+}
+// Si la frase completa no está grabada pero sí cada oración (por ejemplo “windy. It is very windy.”), se arman en orden.
+function findClips(text, voices, rate) {
+  const whole = findClip(text, voices, rate);
+  if (whole) return [whole];
+  const parts = text.split(/(?<=[.!?])\s+/).filter((t) => /[a-z]/i.test(t));
+  if (parts.length < 2) return null;
+  const clips = parts.map((t) => findClip(t, voices, rate));
+  return clips.every(Boolean) ? clips : null;
+}
+// Reproduce las grabaciones en orden: true si sonaron, false si se interrumpió, null si alguna falló.
+async function playClips(clips, me) {
+  for (const c of clips) { const r = await playClip(c, me); if (r !== true) return r; }
+  return true;
 }
 function stopClip() { player.onended = player.onerror = null; player.pause(); }
 // Reproduce la grabación. Resuelve true si sonó, false si se interrumpió y null si falló (para usar la voz del equipo).
