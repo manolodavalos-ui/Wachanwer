@@ -1,5 +1,7 @@
 // Voz: leer en inglés, reconocer lo que dices y grabarte.
 import { S } from './core.js';
+import LISTA from '../audio/lista.js';
+import { audioHash } from './audiokey.js';
 
 const synth = window.speechSynthesis;
 let voices = [];
@@ -17,7 +19,7 @@ export const onVoices = (f) => { listeners.add(f); return () => listeners.delete
 export const hasVoice = () => !!synth && voices.length > 0;
 
 let run = 0;
-export function stopAll() { run++; synth?.cancel(); stopListening(); stopRecording(true); }
+export function stopAll() { run++; stopClip(); synth?.cancel(); stopListening(); stopRecording(true); }
 // Chrome en Android a veces se queda callado: se guarda la frase (para que no se pierda),
 // se espera un momento tras cancelar, se reintenta con la voz estándar y se avisa si falla.
 let current = null, lastReport = 0;
@@ -64,7 +66,61 @@ export function speak(text, { rate = S.settings.rate, role = 0 } = {}) {
   const main = voices.find((v) => v.voiceURI === S.settings.voice) || voices[0];
   const second = voices.find((v) => v !== main && v.lang === main?.lang) || main;
   const v = role ? second : main;
-  return new Promise((done) => utter(text, v, 'en-US', rate, role && second === main ? 0.75 : 1, me, done));
+  const clip = findClip(text, role ? ['b', 'a'] : ['a'], rate);
+  return (async () => {
+    if (clip) { const r = await playClip(clip, me); if (r !== null || me !== run) return !!r; }
+    return new Promise((done) => utter(text, v, 'en-US', rate, role && second === main ? 0.75 : 1, me, done));
+  })();
+}
+
+/* ---------- audios grabados ----------
+   Las frases de la app vienen grabadas en audio/ (generadas con Kokoro). Si una frase no tiene
+   grabación, o el audio falla, se usa la voz del equipo. */
+export const AUDIO_CACHE = 'wachanwer-voz-1';
+const player = new Audio();
+let blobUrl = '';
+const clipName = (text, v, slow) => { const n = `${v}${slow ? 's' : ''}-${audioHash(text)}`; return LISTA.has(n) ? n : ''; };
+// Busca la grabación: lenta si se pide despacio, si no la normal. Devuelve [archivo, velocidad de reproducción].
+function findClip(text, voices, rate) {
+  for (const v of voices) {
+    const slow = rate < 0.8 && clipName(text, v, true);
+    if (slow) return [slow, rate / 0.75];
+    const n = clipName(text, v, false);
+    if (n) return [n, rate];
+  }
+  return null;
+}
+function stopClip() { player.onended = player.onerror = null; player.pause(); }
+// Reproduce la grabación. Resuelve true si sonó, false si se interrumpió y null si falló (para usar la voz del equipo).
+function playClip([name, rate], me) {
+  stopClip();
+  return new Promise(async (done) => {
+    let over = false;
+    const end = (r) => { if (!over) { over = true; stopClip(); done(r); } };
+    try {
+      const res = await fetch(`audio/${name}.mp3`);
+      if (!res.ok) throw new Error(res.status);
+      const blob = await res.blob();
+      if (me !== run) return end(false);
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = URL.createObjectURL(blob);
+      player.src = blobUrl;
+      player.preservesPitch = true;
+      player.playbackRate = Math.min(2, Math.max(0.5, rate));
+      player.onended = () => end(me === run);
+      player.onerror = () => end(null);
+      await player.play();
+    } catch (e) { end(e?.name === 'NotAllowedError' ? false : null); }
+  });
+}
+// Descarga en segundo plano las grabaciones que falten, para usarlas sin internet.
+export async function preloadAudio() {
+  if (!('caches' in window) || !navigator.onLine || navigator.connection?.saveData) return;
+  const c = await caches.open(AUDIO_CACHE);
+  const missing = [];
+  for (const n of LISTA) if (!(await c.match(`audio/${n}.mp3`))) missing.push(n);
+  const worker = async () => { while (missing.length && navigator.onLine) { const n = missing.shift(); try { await fetch(`audio/${n}.mp3`); } catch { /* se intenta otro día */ } } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
 }
 
 /* ---------- reconocimiento ---------- */
@@ -78,7 +134,7 @@ let rec = null;
 export function stopListening() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch { /* ya terminó */ } } }
 // Devuelve las posibles transcripciones; lanza un Error con código si falla.
 export function listen() {
-  stopListening(); run++; synth?.cancel();
+  stopListening(); run++; stopClip(); synth?.cancel();
   return new Promise((ok, fail) => {
     const r = new SR(); rec = r;
     r.lang = 'en-US'; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
@@ -101,7 +157,7 @@ export const listenError = (code) => ({
 /* ---------- grabación ---------- */
 let media = null;
 export async function startRecording() {
-  stopRecording(true); run++; synth?.cancel();
+  stopRecording(true); run++; stopClip(); synth?.cancel();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const mr = new MediaRecorder(stream); const chunks = [];
   const m = { mr, stream, drop: false };

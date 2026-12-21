@@ -2,5 +2,9 @@
   "name": "wachanwer",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node servidor.mjs", "test": "node tests/contenido.mjs" }
+  "scripts": {
+    "start": "node servidor.mjs",
+    "test": "node tests/contenido.mjs",
+    "audios": "node herramientas/textos-wachanwer.mjs > herramientas/textos-wachanwer.json && node herramientas/con-hash.mjs herramientas/textos-wachanwer.json app/js/audiokey.js > herramientas/w.json && herramientas\\kokoro\\venv\\Scripts\\python herramientas/kokoro/generar.py herramientas/w.json app/audio"
+  }
 }

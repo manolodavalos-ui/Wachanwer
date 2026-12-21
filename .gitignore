@@ -4,3 +4,10 @@ capturas/
 .firebase/
 *.log
 WachanwerKids/
+# Kokoro (voz para generar audios): se instala con herramientas/LEEME-audios.md
+herramientas/kokoro/venv/
+herramientas/kokoro/*.onnx
+herramientas/kokoro/*.bin
+herramientas/kokoro/muestras/
+herramientas/kokoro/log-*.txt
+herramientas/*.json
