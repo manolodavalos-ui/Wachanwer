@@ -289,6 +289,9 @@ const ACT = {
 const sents = (n, k) => sample(C.seenUnits().flatMap((u) => u.sentences.map((_, i) => [u, i])), n).map(([u, i]) => C.sentEx(u, i, k));
 view.addEventListener('click', (e) => { const b = e.target.closest('[data-a],[data-h]'); if (!b) return; if (b.dataset.h) go(b.dataset.h); else ACT[b.dataset.a]?.(); });
 
+// Si el celular no logra leer en voz alta, se explica qué revisar.
+const VOZ_AYUDA = 'No se escuchó la voz. Sube el volumen multimedia (no el del timbre). Si sigue sin sonar, en Android ve a Ajustes › Texto a voz, elige el motor de Google y descarga la voz en inglés.';
+window.addEventListener('voz-error', () => toast(VOZ_AYUDA, 'Entendido', () => document.querySelector('.toast')?.remove()));
 function toast(t, action, fn) {
   document.querySelector('.toast')?.remove();
   const n = el(`<div class="toast" role="status"><span>${esc(t)}</span>${action ? `<button>${esc(action)}</button>` : ''}</div>`);
