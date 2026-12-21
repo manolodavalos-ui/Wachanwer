@@ -1,6 +1,6 @@
 // Guarda la app completa para usarla sin internet.
 // Al publicar cambios, sube el número de VERSION: los equipos mostrarán "Hay una versión nueva".
-const VERSION = 'wachanwer-2';
+const VERSION = 'wachanwer-3';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/core.js', 'js/session.js', 'js/speech.js',
@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('wachanwer-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('wachanwer-') && !k.startsWith('wachanwer-kids-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', (e) => { if (e.data === 'activar') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
