@@ -73,7 +73,7 @@ C.reset(); C.S.start = C.unitItems(C.unit('u3'))[0].i; assert.ok(C.isDone('u2c')
 if (existsSync(new URL('../app/sw.js', import.meta.url))) {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');
   check(sw.includes(`'wachanwer-${C.APP_VERSION}'`), `sw.js debe usar la versión ${C.APP_VERSION} de core.js`);
-  for (const d of ['js', 'css', 'data', 'icons']) for (const f of readdirSync(new URL(`../app/${d}`, import.meta.url))) check(sw.includes(`${d}/${f}`), `sw.js no incluye ${d}/${f}`);
+  for (const d of ['js', 'css', 'data', 'icons', 'fonts']) for (const f of readdirSync(new URL(`../app/${d}`, import.meta.url))) check(f.endsWith('.txt') || sw.includes(`${d}/${f}`), `sw.js no incluye ${d}/${f}`);
 }
 // cada palabra, ejemplo y frase del curso debe tener su grabación
 {
@@ -84,6 +84,12 @@ if (existsSync(new URL('../app/sw.js', import.meta.url))) {
   for (const u of C.UNITS) if (u.writing?.model) check(has(u.writing.model), `sin audio: ${u.writing.model}`);
   for (const l of C.LESSONS) for (const p of l.grammar.points) for (const [en] of p[2]) check(has(en), `sin audio: ${en}`);
   for (const l of C.LESSONS) for (const [en] of l.sentences) { check(has(en), `sin audio: ${en}`); check(LISTA.has(`as-${audioHash(en)}`), `sin audio lento: ${en}`); }
+  const { default: BLOCKS, phrase } = await import('../app/data/blocks.js');
+  for (const [id, b] of Object.entries(BLOCKS)) {
+    check(C.lesson(id), `bloques: la lección ${id} no existe`);
+    for (const [n, f] of b.who) for (const k of b.forms) { check(f[k] && b.rules[k], `bloques ${id}/${n}: falta ${k}`); if (f[k]) check(has(phrase(f[k][0])), `sin audio: ${phrase(f[k][0])}`); }
+    (b.ask || []).forEach(([en]) => check(has(en), `sin audio: ${en}`));
+  }
   for (const n of LISTA) check(existsSync(new URL(`../app/audio/${n}.mp3`, import.meta.url)), `falta el archivo ${n}.mp3`);
 }
 if (missing.size) console.log('Sin traducción:', [...missing].join(', '));

@@ -1,6 +1,8 @@
 // Sesión a pantalla completa: recorre pantallas y ejercicios, corrige y guarda el avance.
-import { S, WORDS, esc, shuffle, norm, alignSpeech, checkTyped, addXp, skill, logError, logFix, save, grade, nextInterval, translate, reviewWriting } from './core.js';
+import { S, WORDS, orderEx, esc, shuffle, norm, alignSpeech, checkTyped, addXp, skill, logError, logFix, save, grade, nextInterval, translate, reviewWriting } from './core.js';
 import * as V from './speech.js';
+import BLOCKS, { FORM_NAMES, pieces, phrase } from '../data/blocks.js';
+import { hero } from './art.js';
 
 export const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 export const ICON = {
@@ -8,12 +10,32 @@ export const ICON = {
   mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
 };
-export const audioBtn = (text, { slow = false, big = false } = {}) => `<button type="button" class="say${big ? ' say-big' : ''}${slow ? ' say-slow' : ''}" data-say="${esc(text)}" ${slow ? 'data-slow="1"' : ''} aria-label="${slow ? 'Escuchar lento' : 'Escuchar'}">${slow ? '🐢' : ICON.play}</button>`;
+const BARS = '<i></i><i></i><i></i>';
+export const audioBtn = (text, { slow = false, big = false } = {}) => `<button type="button" class="say${big ? ' say-big' : ''}${slow ? ' say-slow' : ''}" data-say="${esc(text)}" ${slow ? 'data-slow="1"' : ''} aria-label="${slow ? 'Escuchar lento' : 'Escuchar'}">${slow ? '🐢' : BARS}</button>`;
 // Cualquier botón data-say funciona en toda la app.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-say]'); if (!b) return;
-  V.speak(b.dataset.say, b.dataset.slow ? { rate: 0.6 } : {});
+  sayOn(b, b.dataset.say, b.dataset.slow ? { rate: 0.6 } : {});
 });
+
+// Habla y anima el botón mientras suena.
+function sayOn(b, text, opt) {
+  document.querySelectorAll('.say.on').forEach((z) => z.classList.remove('on'));
+  b?.classList.add('on'); const off = () => b?.classList.remove('on');
+  V.speak(text, opt).then(off, off);
+}
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Papelitos al acertar una frase armada o al terminar bien una sesión.
+function party(root, from) {
+  if (calm() || !from) return;
+  const a = root.getBoundingClientRect(), b = from.getBoundingClientRect();
+  for (let i = 0; i < 34; i++) {
+    const n = el('<i class="bit" aria-hidden="true"></i>'), x = (Math.random() - 0.5) * 340, y = -90 - Math.random() * 190;
+    n.style.cssText = `left:${b.left - a.left + b.width / 2}px;top:${b.top - a.top}px;background:${['#ffc531', '#3046dc', '#d2412b', '#2f9d7c'][i % 4]}`;
+    root.append(n);
+    n.animate([{ transform: 'none' }, { transform: `translate(${x * 0.7}px,${y}px) rotate(200deg)`, easing: 'ease-in' }, { transform: `translate(${x}px,220px) rotate(620deg)`, opacity: 0 }], { duration: 1300 + Math.random() * 500, easing: 'ease-out' }).onfinish = () => n.remove();
+  }
+}
 
 let current = null;
 export const active = () => !!current;
@@ -61,6 +83,7 @@ export function startSession(items, { title = 'Práctica', onDone } = {}) {
       const g = stats.groups[it.group || ''] || (stats.groups[it.group || ''] = { ok: 0, n: 0 }); g.n++; if (ok) g.ok++;
       skill(it.skill, ok);
     }
+    if (ok && it.t === 'order') party(root, body.querySelector('.line'));
     if (ok) { xp(it.again ? 5 : 10); if (!it.again) logFix(it.ref); }
     else { logError(it.ref); save(); if (!it.again) { if (it.ref) stats.wrong.push(it); queue.push({ ...it, again: true }); } }
     const ans = it.after || it.options?.[0] || '';
@@ -75,6 +98,7 @@ export function startSession(items, { title = 'Práctica', onDone } = {}) {
     onDone?.(stats, pct);
     root.querySelector('.s-sec').textContent = 'Terminaste';
     body.append(el(`<div class="s-item done"><div class="done-mark" aria-hidden="true">${pct >= 80 ? '🎉' : '💪'}</div><h2>${pct >= 80 ? '¡Excelente trabajo' : '¡Buen esfuerzo'}${S.settings.name ? ', ' + esc(S.settings.name) : ''}!</h2><div class="done-nums"><div><b>+${stats.xp}</b><span>puntos</span></div>${stats.n ? `<div><b>${pct}%</b><span>aciertos</span></div><div><b>${stats.ok}/${stats.n}</b><span>a la primera</span></div>` : ''}</div>${stats.extra || ''}${stats.wrong.length ? `<p class="muted">Guardé ${stats.wrong.length === 1 ? '1 error' : stats.wrong.length + ' errores'} en tu cuaderno. Volverán en ejercicios distintos hasta que los domines.</p>` : ''}</div>`));
+    if (pct >= 80) party(root, body.querySelector('.done-mark'));
     foot.className = 's-foot show';
     foot.innerHTML = '<button class="btn">Terminar</button>';
     foot.querySelector('.btn').onclick = () => history.back();
@@ -212,10 +236,44 @@ export const reviewCard = (w) => ({ section: 'Repaso', screen(root, { next, foot
     foot.querySelectorAll('button').forEach((z, g) => { z.onclick = () => { grade(w.id, g); skill('vocab', g > 0); if (g === 0) logError(`w:${w.id}`); xp(3); next(); }; });
   });
 } });
+// Bloques de color que se mueven al cambiar la forma de la frase.
+const KIND = { s: 'persona', v: 'verbo', a: 'auxiliar', c: 'dato', y: 'sí', w: 'pregunta', n: 'cantidad', t: 'hay' };
+export const hasBlocks = (id) => !!BLOCKS[id];
+export const blocksHtml = (id) => `<div class="blocks" data-blocks="${id}"><div class="pick" data-who role="group" aria-label="Ejemplo"></div><div class="stage"><div class="sent" lang="en" aria-live="polite"></div><div class="stage-f"><button type="button" class="say" data-hear aria-label="Escuchar la frase">${BARS}</button><p><b data-es></b><small data-rule></small></p></div></div><div class="pick" data-form role="group" aria-label="Tipo de frase"></div></div>`;
+export function wireBlocks(root) {
+  root.querySelectorAll('[data-blocks]').forEach((box) => {
+    const d = BLOCKS[box.dataset.blocks], q = (s) => box.querySelector(s), sent = q('.sent');
+    let who = 0, form = d.forms[0];
+    const text = () => phrase(d.who[who][1][form][0]);
+    const draw = () => {
+      const old = {}; [...sent.children].forEach((b) => { old[b.dataset.k] = b.getBoundingClientRect(); });
+      const [row, es] = d.who[who][1][form];
+      sent.innerHTML = pieces(row).map(([k, t, end]) => { const cut = end.match(/^(.*?)([.?,]?)$/); return `<span class="blk k-${k}" data-k="${k}">${esc(t)}${end ? `<u>${esc(cut[1])}</u>${cut[2]}` : ''}<small lang="es">${KIND[k]}</small></span>`; }).join('');
+      if (!calm() && Object.keys(old).length) [...sent.children].forEach((b) => {
+        const o = old[b.dataset.k], n = b.getBoundingClientRect();
+        if (!o) { b.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' }); return; }
+        const x = o.left - n.left, y = o.top - n.top;
+        if (x || y) b.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x / 2}px,${y / 2 - ('va'.includes(b.dataset.k) ? 46 : 0)}px)` }, { transform: 'none' }], { duration: 560, easing: 'ease-in-out' });
+      });
+      q('[data-es]').textContent = es; q('[data-rule]').textContent = d.rules[form];
+      box.querySelectorAll('[data-who] button').forEach((b, i) => b.setAttribute('aria-pressed', i === who));
+      box.querySelectorAll('[data-form] button').forEach((b, i) => b.setAttribute('aria-pressed', d.forms[i] === form));
+    };
+    q('[data-who]').innerHTML = d.who.map(([n]) => `<button type="button" ${/^(Uno|Varios)$/.test(n) ? '' : 'lang="en"'}>${esc(n)}</button>`).join('');
+    q('[data-form]').innerHTML = d.forms.map((f) => `<button type="button">${esc(d.names?.[f] || FORM_NAMES[f])}</button>`).join('');
+    q('[data-form]').hidden = d.forms.length < 2;
+    box.querySelectorAll('[data-who] button').forEach((b, i) => { b.onclick = () => { who = i; draw(); }; });
+    box.querySelectorAll('[data-form] button').forEach((b, i) => { b.onclick = () => { form = d.forms[i]; draw(); sayOn(q('[data-hear]'), text()); }; });
+    q('[data-hear]').onclick = () => sayOn(q('[data-hear]'), text());
+    draw();
+  });
+}
+export const blocksScreen = (l) => ({ screen(root, { next, foot }) { root.classList.add('reading'); root.innerHTML = `<h2>${esc(BLOCKS[l.id].title)}</h2>${blocksHtml(l.id)}<p class="muted">Cambia las opciones y escucha cada frase.</p>`; wireBlocks(root); go(foot, 'Continuar', next); } });
+export const blockAsks = (l) => (BLOCKS[l.id]?.ask || []).map(([en, es]) => ({ ...orderEx(en, es), head: /\?$/.test(en) ? 'Arma la pregunta' : 'Arma la frase' }));
 export const grammarHtml = (g) => `<h2>${esc(g.title)}</h2><p class="lead">${esc(g.intro)}</p>${g.table ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${g.table[0].map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${g.points.map(([h, p, ex]) => `<section class="pt"><h3>${esc(h)}</h3>${p ? `<p>${esc(p)}</p>` : ''}${ex.map(([en, es]) => `<div class="ex-line">${audioBtn(en)}<div><span lang="en">${esc(en)}</span><small>${esc(es)}</small></div></div>`).join('')}</section>`).join('')}<aside class="tip"><b>Ojo:</b> ${esc(g.tip)}</aside>`;
 // Portada de la lección: qué vas a poder hacer al terminar.
 export const lessonIntro = (l) => ({ section: l.unit.label, screen(root, { next, foot }) {
-  root.innerHTML = `<div class="intro-l"><div class="emo" aria-hidden="true">${l.unit.emoji}</div><p class="ask">Lección ${l.i + 1} de ${l.unit.lessons.length} · ${esc(l.unit.title)}</p><h2>${esc(l.title)}</h2><p class="lead">🎯 ${esc(l.goal)}</p><p class="muted">${l.words.length} palabras nuevas, una explicación corta y práctica.${l.n ? ' Primero, un repaso rápido de lo anterior.' : ''}</p></div>`;
+  root.innerHTML = `<div class="intro-l">${hero(l.unit.id)}<p class="ask">Lección ${l.i + 1} de ${l.unit.lessons.length} · ${esc(l.unit.title)}</p><h2>${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><p class="muted">${l.words.length} palabras nuevas, una explicación corta y práctica.${l.n ? ' Primero, un repaso rápido de lo anterior.' : ''}</p></div>`;
   go(foot, 'Empezar', next);
 } });
 export const grammarScreen = (g) => ({ screen(root, { next, foot }) { root.classList.add('reading'); root.innerHTML = grammarHtml(g); go(foot, 'Entendido, a practicar', next); } });

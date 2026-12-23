@@ -4,6 +4,7 @@
 //   2) cada estructura (negación, preguntas, plural, posesivo…) debe estar en los tags de una lección anterior o actual.
 import * as C from '../app/js/core.js';
 import { SCENARIOS, PRON } from '../app/data/extra.js';
+import BLOCKS, { phrase } from '../app/data/blocks.js';
 
 const errors = [];
 const lex = new Set(), tags = new Set(), chunks = [];
@@ -76,6 +77,7 @@ for (const u of C.UNITS) {
       } else if (k === 'fill') a.split('|').forEach((x) => check(C.fullOf(q, x), where));
       else a.split('|').forEach((x) => check(x, where)); // la frase con error se corrige: no se revisa
     });
+    if (BLOCKS[l.id]) { const b = BLOCKS[l.id]; for (const [, f] of b.who) for (const k of b.forms) check(phrase(f[k][0]), `${at}, bloques`); (b.ask || []).forEach(([en]) => check(en, `${at}, bloques`)); }
     l.sentences.forEach(([en], i) => check(en, `${at}, frase ${i + 1}`));
     if (l.words.length < 4 || l.words.length > 11) errors.push(`${at}: tiene ${l.words.length} palabras nuevas (lo ideal es 5 a 9)`);
     if (l.gex.length < 5) errors.push(`${at}: solo ${l.gex.length} ejercicios`);
