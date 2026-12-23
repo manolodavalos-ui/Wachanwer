@@ -6,7 +6,7 @@ import { GLOSS } from '../data/glossary.js';
 
 export { NAMES };
 // Versión de la app. Debe coincidir con VERSION de sw.js (lo revisa npm test).
-export const APP_VERSION = 8;
+export const APP_VERSION = 9;
 export const LEVELS = [
   { id: 'pre', title: 'Inicio absoluto', sub: 'Para empezar desde cero: saludos, letras, números, frases de clase y el verbo “to be”.', units: PRE },
   { id: 'a1', title: 'Nivel A1', sub: 'Tu país, tu familia, tu casa, tu día, la comida, la ciudad, las compras y lo que pasa ahora.', units: [...A1A, ...A1B] },

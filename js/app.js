@@ -2,7 +2,8 @@
 import * as C from './core.js';
 import { SCENARIOS, PRON, PLACEMENT } from '../data/extra.js';
 import * as V from './speech.js';
-import { startSession, endSession, active, audioBtn, ICON, el, learnWord, reviewCard, grammarScreen, grammarHtml, dialogueScreen, storyScreen, writeScreen, labScreen, lessonIntro } from './session.js';
+import { hero, courseMap, NAV, GEAR, PIC } from './art.js';
+import { startSession, endSession, active, audioBtn, ICON, el, learnWord, reviewCard, grammarScreen, grammarHtml, dialogueScreen, storyScreen, writeScreen, labScreen, lessonIntro, hasBlocks, blocksHtml, wireBlocks, blocksScreen, blockAsks } from './session.js';
 
 const { UNITS, LEVELS, SKILLS, unit, esc, shuffle, sample } = C;
 const view = document.getElementById('view');
@@ -23,7 +24,7 @@ function lessonItems(l) {
   const words = [
     ...l.words.flatMap((w, i) => [learnWord(w, i + 1, l.words.length), ...(i % 5 === 4 || i === l.words.length - 1 ? [{ t: 'match', skill: 'vocab', head: 'Une cada palabra con su significado', words: l.words.slice(Math.floor(i / 5) * 5, i + 1) }] : [])]),
     ...shuffle(l.words).map((w, i) => C.wordEx(w, ['es', 'hear', 'en', 'type'][i % 4]))];
-  const grammar = [grammarScreen(l.grammar), ...l.gex.map((_, i) => C.gramEx(l, i))];
+  const grammar = [...(hasBlocks(l.id) ? [blocksScreen(l)] : []), grammarScreen(l.grammar), ...blockAsks(l), ...l.gex.map((_, i) => C.gramEx(l, i))];
   const use = [...idx(2).map((i) => C.sentEx(l, i, 'order')), ...idx(2).map((i) => C.sentEx(l, i, 'dict')), ...idx(3).map((i) => C.sentEx(l, i, 'speak'))];
   return [lessonIntro(l), ...warmUp(l), ...withTag('Palabras nuevas', 'step', words), ...withTag('Gramática', 'step', grammar), ...withTag('Úsalo', 'step', use),
     { mark: (st) => { const g = st.groups.step; C.markDone(l.id, g?.n ? Math.round(g.ok / g.n * 100) : 100); st.extra = nextHint(l.id); } }];
@@ -93,17 +94,20 @@ const PAGES = {
     const h = new Date().getHours(), [en, es] = h < 12 ? ['Good morning', 'Buenos días'] : h < 19 ? ['Good afternoon', 'Buenas tardes'] : ['Good evening', 'Buenas noches'];
     // La palabra de hoy sale de lo ya estudiado (o de la primera lección si aún no hay nada).
     const all = C.learned().flatMap((l) => l.words), pool = all.length ? all : C.LESSONS[0].words, w = pool[Math.floor(Date.now() / 86400000) % pool.length];
-    view.innerHTML = `<header class="page-head hello"><div><h1 lang="en">${en}${C.S.settings.name ? ', ' + esc(C.S.settings.name) : ''}!</h1><p>${es}</p></div><div class="top-r">${verBtn()}<a class="icon-btn" href="#/ajustes" aria-label="Ajustes">⚙️</a></div></header>
-    <section class="today"><div class="today-l"><h2>${nx ? `${esc(nx.u.label)}: ${esc(nx.u.title)}` : 'Terminaste el curso'}</h2><p>${nx ? `Hoy: ${esc(nx.kind === 'lesson' ? `lección “${nx.title}”` : nx.title.toLowerCase())}${due ? `, más ${Math.min(due, 12)} ${due === 1 ? 'tarjeta' : 'tarjetas'} de repaso` : ''}.` : 'Sigue practicando para no olvidar.'} Unos 15 minutos.</p><button class="btn btn-sun" id="go">Empezar sesión de hoy</button></div>
-    <div class="ring" style="--p:${pct}" role="img" aria-label="${x} de ${goal} puntos de hoy"><div><b>${x}</b><span>de ${goal}</span></div></div></section>
-    <div class="facts"><div><b>🔥 ${st}</b><span>${st === 1 ? 'día seguido' : 'días seguidos'}</span></div><div><b>🗂️ ${due}</b><span>por repasar</span></div><div><b>📓 ${errs}</b><span>errores por corregir</span></div></div>
+    const u = nx?.u || UNITS[UNITS.length - 1], week = [], d = new Date(); d.setHours(12); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    for (const n of 'LMXJVSD') { const k = C.today(d); week.push(`<div class="${k === C.today() ? 'now' : ''}"><svg viewBox="0 0 34 34" aria-hidden="true">${C.S.days[k] ? '<circle cx="17" cy="17" r="15" fill="var(--sun)"/><path d="m10 17 5 5 9-10" fill="none" stroke="#2b2100" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' : '<circle cx="17" cy="17" r="14" fill="none" stroke="var(--line)" stroke-width="2.5"/>'}</svg>${n}</div>`); d.setDate(d.getDate() + 1); }
+    view.innerHTML = `<section class="hero">${hero(u.id)}<div class="hero-t"><div><h1 lang="en">${en}${C.S.settings.name ? ', ' + esc(C.S.settings.name) : ''}!</h1><p>${es}</p></div><div class="top-r"><button class="ver-s" data-upd aria-label="Versión ${C.APP_VERSION}. Buscar actualización">v${C.APP_VERSION}</button><a class="icon-btn" href="#/ajustes" aria-label="Ajustes">${GEAR}</a></div></div></section>
+    <section class="next"><small>${nx ? `${esc(nx.u.label)}${nx.kind === 'lesson' ? `, lección ${nx.l.i + 1} de ${nx.u.lessons.length}` : `: ${esc(nx.u.title)}`}` : 'Terminaste el curso'}</small><h2>${nx ? esc(nx.title) : 'Sigue practicando para no olvidar'}</h2>
+    <div class="bar big" role="img" aria-label="${x} de ${goal} puntos de hoy"><i style="width:${pct}%"></i></div><div class="goal"><span>${x} de ${goal} puntos hoy</span><span>Unos 15 min</span></div><button class="btn" id="go">Empezar la sesión de hoy</button></section>
+    <h2 class="sec">${st ? `${st} ${st === 1 ? 'día seguido' : 'días seguidos'}` : 'Empieza tu racha hoy'}</h2><div class="week">${week.join('')}</div>
     <div id="install"></div>
     <h2 class="sec">La palabra de hoy</h2>
-    <div class="wod"><span class="emo-s" aria-hidden="true">${w.emoji}</span><div><b lang="en">${esc(w.en)}</b> <span class="muted">${esc(w.es)}</span><small lang="en">${esc(w.exEn)}</small></div>${audioBtn(`${w.en}. ${w.exEn}`)}</div>
+    <div class="wod"><span class="wod-e" aria-hidden="true">${w.emoji}</span><div><b lang="en">${esc(w.en)}</b><span class="muted">${esc(w.es)}</span><small lang="en">${esc(w.exEn)}</small></div>${audioBtn(`${w.en}. ${w.exEn}`)}</div>
     <h2 class="sec">Si solo tienes 5 minutos</h2><div class="rows">
-    ${row('data-a="review"', '🗂️', 'Repasar palabras', due ? `${due} listas para hoy` : 'Nada pendiente por ahora')}
-    ${row('data-a="errors"', '📓', 'Cuaderno de errores', errs ? `${errs} por dominar` : 'Vacío: aquí aparecerá lo que falles')}
-    ${row('data-a="scen"', '🎭', 'Una situación real', 'Se abren conforme avanzas: restaurante, entrevista…')}</div>`;
+    ${row('data-a="review"', PIC.review, 'Repasar palabras', due ? `${due} ${due === 1 ? 'lista' : 'listas'} para hoy` : 'Nada pendiente por ahora')}
+    ${row('data-a="talk"', PIC.talk, 'Hablar en voz alta', 'Frases que ya conoces')}
+    ${row('data-a="errors"', PIC.errors, 'Corregir mis errores', errs ? `${errs} por corregir` : 'Vacío: aquí aparecerá lo que falles')}
+    ${row('data-a="scen"', PIC.scen, 'Una situación real', 'Se abren conforme avanzas: restaurante, entrevista…')}</div>`;
     $('#go').onclick = playDaily; renderInstall();
   },
   bienvenida() {
@@ -119,49 +123,66 @@ const PAGES = {
     }; });
   },
   curso() {
-    const nx = C.nextItem();
-    const card = (u) => { const p = C.unitPct(u), open = C.isOpen(C.unitItems(u)[0].key), here = nx?.u === u;
-      return `<a class="unit ${here ? 'is-next' : ''} ${p === 100 ? 'is-done' : ''} ${open ? '' : 'is-locked'}" href="#/unidad/${u.id}"><span class="unit-e" aria-hidden="true">${open ? u.emoji : '🔒'}</span><span class="unit-t"><b>${esc(u.label)}. ${esc(u.title)}</b><small lang="en">${esc(u.en)}</small><span class="bar" role="img" aria-label="${p}% completado"><i style="width:${p}%"></i></span></span>${here ? '<em>Sigue aquí</em>' : p === 100 ? '<em>✓</em>' : ''}</a>`; };
-    view.innerHTML = head('Curso', 'Paso a paso: cada lección enseña pocas palabras y una sola estructura. Lo siguiente se abre al terminar lo anterior.')
-      + LEVELS.map((lv) => `<h2 class="sec">${esc(lv.title)}</h2><p class="muted">${esc(lv.sub)}</p><div class="units">${lv.units.map(card).join('')}</div>`).join('')
-      + '<a class="link-row" href="#/examen">¿Ya sabes algo? Haz el examen de ubicación</a>';
+    const nx = C.nextItem(), done = UNITS.filter(C.unitDone).length;
+    const st = (key) => (C.isDone(key) ? 'done' : nx?.key === key ? 'next' : 'lock');
+    const units = UNITS.map((u) => {
+      const it = C.unitItems(u), close = it.slice(3);
+      return { id: u.id, label: u.label, title: u.title, state: C.unitDone(u) ? 'done' : C.isOpen(it[0].key) ? 'next' : 'lock',
+        stops: [...it.slice(0, 3).map((p) => ({ name: p.title, state: st(p.key) })), { name: 'Cierre de la unidad', state: close.every((p) => C.isDone(p.key)) ? 'done' : close.includes(nx) ? 'next' : 'lock' }] };
+    });
+    view.innerHTML = `<div class="chead"><h1>Tu camino</h1><div class="bar big" role="img" aria-label="${done} de ${UNITS.length} unidades terminadas"><i style="width:${done / UNITS.length * 100}%"></i></div><p class="muted">${done} de ${UNITS.length} unidades terminadas</p><a href="#/examen">¿Ya sabes algo? Haz el examen de ubicación</a></div>${courseMap(units)}<div class="sheet" role="status"><div><b></b><small></small><a>Ver la unidad</a></div><button class="btn"></button></div>`;
+    const pick = (uid, k) => {
+      const u = unit(uid), it = C.unitItems(u), s = units.find((z) => z.id === uid).stops[k];
+      const p = k < 3 ? it[k] : it.slice(3).find((z) => !C.isDone(z.key)) || it[5];
+      view.querySelectorAll('.stop').forEach((g) => g.classList.toggle('sel', g.dataset.u === uid && Number(g.dataset.k) === k));
+      $('.sheet b').textContent = k < 3 ? p.title : `Cierre: ${s.state === 'next' ? p.title : u.title}`;
+      $('.sheet small').textContent = s.state === 'lock' ? `${u.label}. Se abre al terminar lo anterior` : `${u.label}${k < 3 ? `, lección ${k + 1} de 3` : ''}${s.state === 'done' ? ', terminada' : ''}`;
+      $('.sheet a').href = `#/unidad/${uid}`;
+      const b = $('.sheet .btn'); b.hidden = s.state === 'lock'; b.textContent = s.state === 'done' ? 'Repasar' : 'Empezar'; b.classList.toggle('btn-soft', s.state === 'done');
+      b.onclick = () => (k === 3 && s.state === 'done' ? go(`unidad/${uid}`) : playItem(p.key));
+    };
+    view.querySelectorAll('.stop').forEach((g) => {
+      const f = () => pick(g.dataset.u, Number(g.dataset.k)); g.addEventListener('click', f);
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } });
+    });
+    if (nx) pick(nx.u.id, Math.min(3, C.unitItems(nx.u).indexOf(nx))); else pick(UNITS[UNITS.length - 1].id, 3);
   },
   unidad(id) {
     const u = unit(id); if (!u) return go('curso');
     const nx = C.nextItem();
     const rowOf = (p) => { const d = C.S.done[p.key], open = C.isOpen(p.key), here = nx?.key === p.key;
-      return row(`data-k="${p.key}" ${here ? 'data-next' : ''} ${open ? '' : 'aria-disabled="true"'}`, open ? p.icon : '🔒', esc(p.kind === 'lesson' ? `${p.l.i + 1}. ${p.title}` : p.title), esc(p.sub || ''), C.isDone(p.key) ? `<span class="pill ok">✓${d > 1 ? ` ${d}%` : ''}</span>` : here ? '<span class="pill">Empezar</span>' : undefined); };
+      return row(`data-k="${p.key}" ${here ? 'data-next' : ''} ${open ? '' : 'aria-disabled="true"'}`, open ? PIC[p.kind] : PIC.lock, esc(p.kind === 'lesson' ? `${p.l.i + 1}. ${p.title}` : p.title), esc(p.sub || ''), C.isDone(p.key) ? `<span class="pill ok">✓${d > 1 ? ` ${d}%` : ''}</span>` : here ? '<span class="pill">Empezar</span>' : undefined); };
     const items = C.unitItems(u);
-    view.innerHTML = head(`${u.emoji} ${esc(u.title)}`, esc(u.label), '#/curso') + `<h2 class="sec">Al terminar podrás…</h2><ul class="goals">${u.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+    view.innerHTML = `<section class="hero hero-u">${hero(u.id)}<div class="hero-t"><div><a class="back" href="#/curso">‹ Volver</a><h1>${esc(u.title)}</h1><p>${esc(u.label)}</p></div></div></section><h2 class="sec">Al terminar podrás…</h2><ul class="goals">${u.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
     <h2 class="sec">Lecciones</h2><div class="rows">${items.filter((p) => p.kind === 'lesson').map(rowOf).join('')}</div>
     <h2 class="sec">Cierre de la unidad</h2><div class="rows">${items.filter((p) => p.kind !== 'lesson').map(rowOf).join('')}</div>
     ${u.videos.length ? `<h2 class="sec">Videos del tema</h2>${videoCards([u])}` : ''}
-    ${u.lessons.filter((l) => C.isDone(l.id)).map((l) => `<details class="ref"><summary>Repasar: ${esc(l.title)}</summary><div class="reading">${grammarHtml(l.grammar)}</div><div class="wl">${l.words.map((w) => `<div>${audioBtn(w.en)}<span><b lang="en">${esc(w.en)}</b><small>${esc(w.es)}</small></span></div>`).join('')}</div></details>`).join('')}`;
-    view.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => playItem(b.dataset.k); }); wireVideos();
+    ${u.lessons.filter((l) => C.isDone(l.id)).map((l) => `<details class="ref"><summary>Repasar: ${esc(l.title)}</summary><div class="reading">${hasBlocks(l.id) ? blocksHtml(l.id) : ''}${grammarHtml(l.grammar)}</div><div class="wl">${l.words.map((w) => `<div>${audioBtn(w.en)}<span><b lang="en">${esc(w.en)}</b><small>${esc(w.es)}</small></span></div>`).join('')}</div></details>`).join('')}`;
+    view.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => playItem(b.dataset.k); }); wireVideos(); wireBlocks(view);
   },
   practicar() {
     const due = C.dueWords().length, errs = Object.keys(C.S.errors).length;
     view.innerHTML = head('Practicar', 'Elige lo que quieras reforzar.') + `<div class="rows">
-    ${row('data-a="review"', '🗂️', 'Repaso de palabras', due ? `${due} por repasar hoy` : 'Al día')}
-    ${row('data-a="errors"', '📓', 'Cuaderno de errores', errs ? `${errs} por dominar: acierta 3 veces y se van` : 'Vacío por ahora')}
-    ${row('data-a="dict"', '🎧', 'Dictado', '8 frases de lo que ya estudiaste')}
-    ${row('data-a="talk"', '🎙️', 'Hablar', '8 frases en voz alta')}
-    ${row('data-a="mix"', '🎲', 'Mezcla sorpresa', '12 ejercicios de todo')}
-    ${row('data-h="pronunciacion"', '👄', 'Laboratorio de pronunciación', 'Los sonidos difíciles para hispanohablantes')}
-    ${row('data-h="historias"', '📖', 'Historias', 'Toca una palabra y se traduce')}
-    ${row('data-h="escritura"', '✍️', 'Escritura', 'Un tema por unidad, con revisión al momento')}
-    ${row('data-h="videos"', '🎬', 'Videos', 'De los temas que ya viste; necesitan internet')}</div>`;
+    ${row('data-a="review"', PIC.review, 'Repaso de palabras', due ? `${due} por repasar hoy` : 'Al día')}
+    ${row('data-a="errors"', PIC.errors, 'Cuaderno de errores', errs ? `${errs} por dominar: acierta 3 veces y se van` : 'Vacío por ahora')}
+    ${row('data-a="dict"', PIC.listen, 'Dictado', '8 frases de lo que ya estudiaste')}
+    ${row('data-a="talk"', PIC.talk, 'Hablar', '8 frases en voz alta')}
+    ${row('data-a="mix"', PIC.mix, 'Mezcla sorpresa', '12 ejercicios de todo')}
+    ${row('data-h="pronunciacion"', PIC.lab, 'Laboratorio de pronunciación', 'Los sonidos difíciles para hispanohablantes')}
+    ${row('data-h="historias"', PIC.read, 'Historias', 'Toca una palabra y se traduce')}
+    ${row('data-h="escritura"', PIC.write, 'Escritura', 'Un tema por unidad, con revisión al momento')}
+    ${row('data-h="videos"', PIC.video, 'Videos', 'De los temas que ya viste; necesitan internet')}</div>`;
   },
   pronunciacion() {
-    view.innerHTML = head('Pronunciación', 'Cada laboratorio tiene tres partes: cómo se hace el sonido, juego de oído y frases. Se abren conforme avanzas.', '#/practicar') + `<div class="rows">${Object.entries(PRON).map(([k, l]) => { const open = C.lessonsDoneIn(unit(l.unit)); return row(`data-l="${k}" ${open ? '' : 'aria-disabled="true"'}`, open ? '👄' : '🔒', `<span lang="en">${esc(l.title)}</span>`, open ? `Sonido: ${esc(l.sound)}` : `Se abre al terminar las lecciones de ${esc(unit(l.unit).label)}`, C.S.labs[k] ? '<span class="pill ok">✓</span>' : undefined); }).join('')}</div>`;
+    view.innerHTML = head('Pronunciación', 'Cada laboratorio tiene tres partes: cómo se hace el sonido, juego de oído y frases. Se abren conforme avanzas.', '#/practicar') + `<div class="rows">${Object.entries(PRON).map(([k, l]) => { const open = C.lessonsDoneIn(unit(l.unit)); return row(`data-l="${k}" ${open ? '' : 'aria-disabled="true"'}`, open ? PIC.lab : PIC.lock, `<span lang="en">${esc(l.title)}</span>`, open ? `Sonido: ${esc(l.sound)}` : `Se abre al terminar las lecciones de ${esc(unit(l.unit).label)}`, C.S.labs[k] ? '<span class="pill ok">✓</span>' : undefined); }).join('')}</div>`;
     view.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { const l = PRON[b.dataset.l]; if (C.lessonsDoneIn(unit(l.unit))) playLab(b.dataset.l); else toast(`Se abre al terminar las lecciones de ${unit(l.unit).label}.`); }; });
   },
   historias() {
-    view.innerHTML = head('Historias', 'Cortas y en orden. Cada una usa solo lo que enseña su unidad y las anteriores.', '#/practicar') + `<div class="rows">${UNITS.map((u) => { const open = C.lessonsDoneIn(u); return row(`data-u="${u.id}" ${open ? '' : 'aria-disabled="true"'}`, open ? u.emoji : '🔒', `<span lang="en">${esc(u.story.title)}</span>`, `${esc(u.label)}: ${esc(u.title)}`); }).join('')}</div>`;
+    view.innerHTML = head('Historias', 'Cortas y en orden. Cada una usa solo lo que enseña su unidad y las anteriores.', '#/practicar') + `<div class="rows">${UNITS.map((u) => { const open = C.lessonsDoneIn(u); return row(`data-u="${u.id}" ${open ? '' : 'aria-disabled="true"'}`, open ? PIC.read : PIC.lock, `<span lang="en">${esc(u.story.title)}</span>`, `${esc(u.label)}: ${esc(u.title)}`); }).join('')}</div>`;
     view.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => { const u = unit(b.dataset.u); if (!C.lessonsDoneIn(u)) return toast(`Primero termina las lecciones de ${u.label}.`); play([storyScreen(u.story), ...u.story.q.map((q) => C.qEx(q, 'read'))], { title: 'Historia' }); }; });
   },
   escritura() {
-    view.innerHTML = head('Escritura', 'Tu texto se guarda y puedes mejorarlo cuando quieras.', '#/practicar') + `<div class="rows">${UNITS.map((u) => { const open = C.lessonsDoneIn(u); return row(`data-u="${u.id}" ${open ? '' : 'aria-disabled="true"'}`, open ? u.emoji : '🔒', esc(u.title), open ? esc(u.writing.prompt) : `Se abre al terminar las lecciones de ${esc(u.label)}`, C.S.writings[u.id] ? '<span class="pill ok">✓</span>' : undefined); }).join('')}</div>`;
+    view.innerHTML = head('Escritura', 'Tu texto se guarda y puedes mejorarlo cuando quieras.', '#/practicar') + `<div class="rows">${UNITS.map((u) => { const open = C.lessonsDoneIn(u); return row(`data-u="${u.id}" ${open ? '' : 'aria-disabled="true"'}`, open ? PIC.write : PIC.lock, esc(u.title), open ? esc(u.writing.prompt) : `Se abre al terminar las lecciones de ${esc(u.label)}`, C.S.writings[u.id] ? '<span class="pill ok">✓</span>' : undefined); }).join('')}</div>`;
     view.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => { const u = unit(b.dataset.u); if (!C.lessonsDoneIn(u)) return toast(`Primero termina las lecciones de ${u.label}.`); play([writeScreen(u)], { title: 'Escritura' }); }; });
   },
   videos() {
@@ -170,7 +191,7 @@ const PAGES = {
     wireVideos();
   },
   situaciones() {
-    view.innerHTML = head('Situaciones', 'Conversaciones que cambian según lo que respondas. Cada una se abre cuando ya viste todo lo que usa.') + `<div class="scens">${SCENARIOS.map((s) => { const open = C.lessonsDoneIn(unit(s.unit)); return `<a class="scen ${open ? '' : 'is-locked'}" href="#/situacion/${s.id}"><span aria-hidden="true">${open ? s.emoji : '🔒'}</span><b>${esc(s.title)}</b><small>${esc(s.goal)}</small><em>${!open ? `Se abre al terminar las lecciones de ${esc(unit(s.unit).label)}` : C.S.scen[s.id] !== undefined ? `Mejor resultado: ${C.S.scen[s.id]}%` : 'Lista para ti'}</em></a>`; }).join('')}</div>`;
+    view.innerHTML = head('Situaciones', 'Conversaciones que cambian según lo que respondas. Cada una se abre cuando ya viste todo lo que usa.') + `<div class="scens">${SCENARIOS.map((s) => { const open = C.lessonsDoneIn(unit(s.unit)); return `<a class="scen ${open ? '' : 'is-locked'}" href="#/situacion/${s.id}"><span aria-hidden="true">${open ? s.emoji : PIC.lock}</span><b>${esc(s.title)}</b><small>${esc(s.goal)}</small><em>${!open ? `Se abre al terminar las lecciones de ${esc(unit(s.unit).label)}` : C.S.scen[s.id] !== undefined ? `Mejor resultado: ${C.S.scen[s.id]}%` : 'Lista para ti'}</em></a>`; }).join('')}</div>`;
   },
   situacion(id) {
     const s = SCENARIOS.find((z) => z.id === id); if (!s) return go('situaciones');
@@ -373,7 +394,8 @@ function toast(t, action, fn) {
 const TAB = { unidad: 'curso', examen: 'curso', pronunciacion: 'practicar', historias: 'practicar', escritura: 'practicar', videos: 'practicar', situacion: 'situaciones', ajustes: 'avance' };
 function render() {
   const [p, a] = location.hash.replace(/^#\//, '').split('/'); const page = PAGES[p] && p !== 'bienvenida' ? p : 'hoy';
-  V.stopAll(); PAGES[page](a); scrollTo(0, 0);
+  V.stopAll(); document.body.dataset.page = page; PAGES[page](a); scrollTo(0, 0);
+  if (page === 'curso') document.querySelector('.stop.sel')?.scrollIntoView({ block: 'center' });
   document.body.classList.toggle('plain', !C.S.onboarded || page === 'examen');
   document.querySelectorAll('.nav a').forEach((n) => { if (n.getAttribute('href') === `#/${TAB[page] || page}`) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); });
   if (C.saveFailed) toast('No se pudo guardar tu avance: el almacenamiento está lleno o bloqueado.');
@@ -388,6 +410,7 @@ function route() {
 function theme() { const t = C.S.settings.theme; if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; }
 
 C.load(); theme();
+document.querySelectorAll('.nav a').forEach((a) => { a.querySelector('span').innerHTML = NAV[a.getAttribute('href').slice(2)]; });
 window.addEventListener('hashchange', route);
 route();
 
